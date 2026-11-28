@@ -2,6 +2,8 @@
 
 > Current naming baseline for any future planning references: AS, CDC, SPA, AA and EServer, with peer IDs `as`, `cdc`, `spa`, `aa`, `eserver`. This note does not alter historical debt evidence or approve any R8 work.
 
+> **Current-source boundary:** Any R8 candidate below that refers to SQLite, native SQLite, M14–M17 runtime behavior, or M14/M15 APP ownership is based on the pre-SRD.2 source and is historical. Current source has no SQLite implementation; M14–M17 are retired/reserved, M12/M13 remain TBD, and SRD.2’s supersession is scoped in [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md). This does not close TD18 or authorize R8 work.
+
 **R8-D01–R8-D06: ALL PENDING OWNER APPROVAL.** Every recommendation below is a proposal. Selecting a roadmap or candidate does not authorize its execution; each checkpoint requires a separate bounded approval.
 
 ## Provenance and constraints

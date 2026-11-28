@@ -2,6 +2,8 @@
 
 > Current naming baseline for future planning references: AS, CDC, SPA, AA and EServer, with peer IDs `as`, `cdc`, `spa`, `aa`, `eserver`. Historical debt/source evidence below is retained unchanged.
 
+> **Current-source supersession:** R8 rows that describe M14–M17 capabilities, SQLite configuration/dependencies, or native SQLite runtime verification reflect the earlier source checkpoint. SRD.2 retires M14–M17 and removes the SQLite implementation. Their former decision/evidence remains historical; this note does not close or reclassify debt, and retained R8 prerequisites must be re-evaluated against current source before a later authorized checkpoint. See the [SRD.2.D supersession record](../../SRD_2_D_IMPLEMENTATION_RECONCILIATION_REPORT.md#6-scoped-governance-supersession).
+
 **Status:** planning evidence only; every R8-D decision is pending. Source baseline `72b31e54e266743fbfd18b6169e4a85c843ddeb`. No debt is closed or reclassified here.
 
 ## Provenance and roadmap inventory

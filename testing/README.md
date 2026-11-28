@@ -1,5 +1,9 @@
 # Five-server integration playground
 
+> **Current AS persistence/configuration status:** SQLite and its native preflight have been removed. Do not configure `ENABLE_SQLITE`, `DB_PATH`, `enableSqlite`, or `dbPath`. AS is not stateless: M12 task workflow and M13 resource selection retain independent file-backed persistence using `AS_TASK_STORE_DIR` and `AS_SELECTION_STORE_DIR`. The SQLite-removal feature and accepted verification limits are summarized in [PROJECT_STATE](../docs/architecture/PROJECT_STATE.md).
+
+For maintained backend verification, the supported root profiles are `npm run test:fast`, `npm run test:integration`, and `npm run test:full`; `npm test -- --test-concurrency=1` remains the serial backend command. The accepted SQLite-removal verification used Node `v22.23.5` / npm `10.9.9`; see [SRD.5 final checkpoint](../SRD_5_DOCUMENTATION_AND_FINAL_CHECKPOINT_REPORT.md) for accepted operator command-level evidence. This playground guide's setup commands are for local integration only and do not establish ARM deployment readiness.
+
 This is a local integration environment, not a production deployment. AS is the routing and transformation hub. **The direction of the Socket.IO connection is different for CDC.**
 
 | Application | Port | Socket.IO relationship |

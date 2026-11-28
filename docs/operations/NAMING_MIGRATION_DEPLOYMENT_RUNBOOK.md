@@ -2,6 +2,8 @@
 
 This runbook records the reusable install/configure/activate/start procedure and current NM deployment facts. Naming Migration was closed by operator decision; this is not authorization to resume deployment. The latest isolated runtime attempt remains blocked before app startup by the host network-isolation restriction. See [current project state](../architecture/PROJECT_STATE.md) and [Naming Migration closure](../../NAMING_MIGRATION_CLOSURE.md).
 
+> **Source-version boundary:** The deployment configuration and SQLite references in the NM evidence below describe the pre-SRD.2 package that was installed for that historical exercise. Current AS no longer accepts `ENABLE_SQLITE` or `DB_PATH`; do not use those historical templates as current package configuration. SRD.2 does not change the recorded NM deployment evidence or authorize another deployment.
+
 ## Preparation complete in NM.3.2
 
 - Original AS source baseline: `main` at `72b31e54e266743fbfd18b6169e4a85c843ddeb7`; Naming Migration is now committed at `b8311c3` on `main`. See closure for task-entry worktree status.

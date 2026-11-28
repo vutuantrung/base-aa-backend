@@ -78,7 +78,7 @@ npm run dev
 - AS defaults to port `3000`; CDC defaults to `http://127.0.0.1:3001`; EServer playground defaults to port `3002`. Change these according to your environment.
 - Optional AS configuration: `CDC_URL`, `CDC_SOCKET_PATH` (default `/ws`), `VM_UDID`, `VM_SDK`, `VM_MODEL`, `VM_ABI`, `VM_FOR_SEARCH`, `VM_PLATFORMS`, `API_KEY`, `AS_TASK_STORE_DIR` (default `./data/tasks`), and `AS_SELECTION_STORE_DIR` (default `./data/resource-selections`). The peer clients accept `AS_URL` (default `http://127.0.0.1:3000`).
 - The `.env` file is a reference and is **not automatically loaded** by the current CLI. Export variables in the shell or use a supported env-file launch procedure.
-- The peer gateway, task store and outbox for this flow are independent of `ENABLE_SQLITE`; F08 is **not stored in the SQLite catalog**.
+- The peer gateway, task store and outbox for this flow use the retained M12/M13 file-backed persistence; F08 is not part of the retired M16 catalog capability.
 - Keep playground endpoints on loopback; use credentials and a secured network in shared development environments.
 
 ### 2.2 CDC transport and session registration (prerequisite)

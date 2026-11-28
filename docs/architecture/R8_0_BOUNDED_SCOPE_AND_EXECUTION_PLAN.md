@@ -2,6 +2,8 @@
 
 > Current naming baseline for future scope text: AS, CDC, SPA, AA and EServer, with peer IDs `as`, `cdc`, `spa`, `aa`, `eserver`. Historical evidence below retains its original terminology; this note does not authorize implementation.
 
+> **Current-source boundary:** References below to native SQLite, SQLite-enabled modes, M14–M17 runtime capabilities, or M14/M15 APP ownership describe pre-SRD.2 source/planning evidence. Current AS has no SQLite implementation; M14–M17 are retired/reserved, M12/M13 remain TBD, and scoped supersession is in [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md). This does not close technical debt or authorize R8 work.
+
 **Planning proposal only. All R8 decisions are PENDING OWNER APPROVAL.** The historical R8.1–R8.5 outline has no detailed accepted scopes in the repository. Each row below is a candidate checkpoint, not authorization. No R8.1–R8.5 work begins from this plan.
 
 ## Candidate work packages

@@ -2,6 +2,8 @@
 
 **Status: APPROVED D01–D06; implemented in R7.6.B.** Owner approval is recorded in the [implementation report](../../R7_6_B_COORDINATED_BOUNDED_LIFECYCLE_IMPLEMENTATION_VERIFICATION_REPORT.md). This document is the normative policy. Preserve R7.2 affinity/session-generation constraints, R7.3 D01–D04 compatibility, R7.4 dispatch, R7.5 P01–P06, R5-D08 external compatibility, per-instance isolation, and unresolved TD02 deferral.
 
+> **Current-source supersession:** SRD.2 removes M17 SQLite acquisition/close from current AS composition. Historical M17 mentions below are retained as decision evidence. M02 one-shot lifecycle, readiness, admission, monotonic deadline, cleanup aggregation, and M12/M13 writer ownership until mutators settle remain in force. See the [SRD.2.D supersession record](../../SRD_2_D_IMPLEMENTATION_RECONCILIATION_REPORT.md#6-scoped-governance-supersession).
+
 ## R7.6-D01 — Lifecycle owner and state contract — APPROVED
 
 **Proposal:** M02 is the single application lifecycle coordinator. Domain and transport owners retain internals and expose narrow start/stop/settlement capabilities. Prefer explicit one-shot states `created → starting → running → draining → stopping → stopped`, with `failed` terminal for failed startup; readiness is a separate derived/state signal, not another lifecycle label. Concurrent callers share the in-flight start/close promise. Repeated close resolves the same terminal result. `listen` after close and a second port after listen reject deterministically. Startup cancellation is generation/fencing based until resources support actual cancellation. Partial construction/start rolls back acquired resources in reverse dependency order, aggregating cleanup errors without replacing the root cause.

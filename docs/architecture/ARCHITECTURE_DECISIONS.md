@@ -2,6 +2,10 @@
 
 Older entries below may use AAB-era terminology. The following 28 decisions are transcribed from user-supplied `AAB_REFACTOR_R0_R8_HANDOFF.md` §§4,6–8 (conversation handoff dated 2026-11-18). This is historical secondary evidence, not original ADR files or renewed user approval. The standalone original R0–R5 records were absent in the inspected repository. Do not represent these summaries as independently recovered original ADRs. Preserve decisions; resolve contradictions through explicit review. Current Naming Migration policy is recorded at the end of this register and indexed by [Naming Migration closure](../../NAMING_MIGRATION_CLOSURE.md).
 
+## Current scoped supersession — SRD.2
+
+The accepted SR-001–SR-009 and SRG-01–03 decisions, PA-01–PA-04, and SRD.2.B-D01 authorize the cumulative removal recorded in the [SRD.2.D reconciliation report](../../SRD_2_D_IMPLEMENTATION_RECONCILIATION_REPORT.md). For current source, they supersede only these clauses: ES-D04 and ES-D05's M14/M15 APP classifications; ES-D06's M16 APP classification; the affected M14–M16 portions of R7.3-D03/D04; R7.5-D06's M16 catalog-preservation clause; R7.6 clauses that require M17 SQLite acquisition/close; R7.7 native-SQLite-only test requirements; and affected M14–M17 statements in R6, R7.10 and R8 policy/roadmap text. M14–M17 are retired/reserved without renumbering; M18 is unchanged and M19 is next available. M12/M13 remain TBD; M02 extraction remains deferred; R7.5 P01–P06 and retained R7.6 lifecycle guarantees remain binding. This is scoped supersession, not debt closure, feature acceptance, or a rewrite of historical evidence.
+
 | ID | Subject | Decision |
 |---|---|---|
 | ES-D01 | Generic Messaging | APP |
@@ -33,6 +37,12 @@ Older entries below may use AAB-era terminology. The following 28 decisions are 
 | R5-D07 | Repository Contracts | Domain-specific Repositories |
 | R5-D08 | External Contract Compatibility | Preserve Existing Contracts |
 
+## Accepted SQLite Removal feature decisions — current
+
+SR-001–SR-009 and SRG-01–SRG-03 are accepted and implemented as reconciled in [SRD.2.D](../../SRD_2_D_IMPLEMENTATION_RECONCILIATION_REPORT.md). In summary: remove SQLite; remove only M14–M17 capabilities; retire M14 Generic Session, M15 Process Usage, M16 AA Catalog and M17 SQLite Persistence Infrastructure; preserve M12/M13 independent persistence; permanently reserve retired IDs; preserve existing legacy database files without migration/archive/deletion; remove SQLite-dependent public contracts and configuration/dependencies/tooling; and retain comprehensive verification requirements. Detailed per-decision acceptance and evidence limits are in [SRD.4](../../SRD_4_CONDITIONAL_FEATURE_ACCEPTANCE_REPORT.md).
+
+SRD.3.D-D02 Option B narrows ARM integration verification to the deployment and managed process lifecycle boundary; managed M12/M13 business flows and managed business-record recovery are SCOPE_EXCLUDED. SRD.3.D-D03 Option B defers the remaining managed runtime work to the single [DEFERRED backlog item](../upcomming-features/ARM_MANAGED_AS_DEPLOYMENT_VERIFICATION.md), REQUIRED BEFORE PRODUCTION DEPLOYMENT. Human Reviewer acceptance records SRD.4 as ACCEPTED WITH LIMITATIONS. Implementation acceptance, accepted verification evidence, deferred assertions, and exclusions remain distinct. ARM-managed runtime is DEFERRED / UNVERIFIED; production readiness is NOT ESTABLISHED.
+
 ## R7.3 compatibility decisions — approved
 
 The architecture owner approved the following preserve-current options after the R7.3.A characterization. These decisions explicitly preserve observed behavior; they do not claim the behavior is ideal or prove compatibility with unknown external consumers. Evidence is summarized in the [R7.3 compatibility baseline](R7_3_COMPATIBILITY_BASELINE.md), characterized in the [R7.3.A report](../../R7_3_A_CONTRACT_COMPATIBILITY_DECISIONS_REPORT.md), and verified in the [R7.3.B report](../../R7_3_B_COMPATIBILITY_CONSOLIDATION_VERIFICATION_REPORT.md).
@@ -41,8 +51,8 @@ The architecture owner approved the following preserve-current options after the
 |---|---|---|
 | **R7.3-D01 — TD05 ACK-gated ingress** | **A — Preserve.** Without an ACK callback, M05 and M04 do not process peer-message/workflow payloads. Preserve M04's readiness-specific return/logging distinction from M05. No fire-and-forget, synthetic ACK, retry or implicit rejection. | M05 behavior is covered by local Socket.IO loopback; M04 by deterministic fake transport. No production PServer client was tested. This is compatibility preservation, not an endorsement that every sender currently uses ACKs. |
 | **R7.3-D02 — TD06 transformer reference/output behavior** | **A — Preserve.** Retain mutable registered rule references, resolve-once execution, ordering/matching/cloning and existing output checks. Blank output `version` and `data: null` remain accepted where accepted now. No freeze/snapshot or validation tightening. | Mutation and execution behavior is deterministic unit-tested; metadata preservation is service-tested. External transformer consumers and produced payload corpus are unknown. Future tightening requires a new decision. |
-| **R7.3-D03 — TD07 optional HTTP capability matrix** | **A — Preserve.** Keep absent-port empty 200/201, catalog route mounting and record 404 bodies, SQLite-disabled 503, auth-before-disabled 401, and exact `/extension` versus `/extension/...` behavior. No status/body normalization. | Local HTTP tests cover the recorded cases and note source-inferred combinations separately. No external HTTP client inventory exists; any response change requires API compatibility review. |
-| **R7.3-D04 — TD08 process-usage validation/response** | **A — Preserve.** Keep strict HTTP validation and unknown-key stripping; keep direct repository acceptance wherever SQLite accepts; preserve immediate `create` response spread behavior, including runtime `id` overwrite. No DB schema or return-shape change. | Local HTTP and in-memory SQLite tests verify validation and immediate-versus-stored ID discrepancy. Direct repository consumer inventory is unknown. Any correction requires a new decision and caller migration assessment. |
+| **R7.3-D03 — TD07 optional HTTP capability matrix** | **A — Preserve (historical scope).** Keep remaining active HTTP behavior; M14–M16 catalog/session/usage routes and SQLite-disabled responses are superseded by SRD.2. | Historical local HTTP evidence remains unchanged. Current active `/health`, auth ordering, `/api/messages` and ordinary unmatched-route behavior are retained; no compatibility handlers. |
+| **R7.3-D04 — TD08 process-usage validation/response** | **A — Preserve (historical scope).** M15 HTTP/repository behavior is superseded by SRD.2 removal; unrelated input/response contracts are unaffected. | Historical local HTTP and in-memory SQLite evidence remains unchanged and is not current runtime evidence. |
 
 TD12 catalog stored-data/schema migration remains deferred to R7.5; this decision set does not authorize it.
 
@@ -62,6 +72,8 @@ limits are in the [Stage 2 report](../../R7_5_B_CONSERVATIVE_RELIABILITY_IMPLEME
 | R7.5-D04 — Delivery state | **B — approved.** Canonical persisted state precedes notification; M13 legacy statuses are projections and canonical records override old sidecars. |
 | R7.5-D05 — M09 fan-out | **A — preserve current Promise.all/partial outcomes.** No aggregate result or retry change. |
 | R7.5-D06 — M16 catalog | **A — preserve current behavior; no migration.** TD12 stays open. |
+
+SRD.2 supersedes only R7.5-D06's M16 catalog preservation clause; the old decision and evidence remain historical. R7.5 P01–P06, M09 fan-out, M12/M13 guarantees and TD12's existing governance status are not otherwise changed.
 
 R7.5.A evidence is in the [A report](../../R7_5_A_DURABILITY_CONTRACTS_FAILURE_POLICIES_REPORT.md)
 and [durability baseline](R7_5_DURABILITY_DECISION_BASELINE.md). The earlier
@@ -87,11 +99,14 @@ readiness endpoint is added. Evidence is local Linux loopback and process tests,
 filesystem, remote receiver, power-loss, or unconditional delivery evidence. R4-D05–D08 and
 R5-D08 remain preserved constraints.
 
+For current AS composition, SQLite/M17 acquisition and close references in the historical R7.6 decision evidence are superseded by SRD.2. The one-shot lifecycle, readiness, admission, deadline, cleanup aggregation, shutdown diagnostics, shared-file writer-lock ownership and retained workflow guarantees remain binding.
+
 ## Interpretation and unresolved matters
 - Architecture targets are not current conformance claims. R4-D03 acyclic dependencies and R4-D07 bounded graceful drain require R7 verification/implementation. R5 contract names in handoff are illustrative, not mandatory exports.
-- APP/DEMO/TBD: 14 APP and 4 TBD runtime modules per handoff. Keep M12–M15 functionality until explicit classification. Target app/test/demo separation: app must not import test/demo, test and demo independent; current `testing/` playground stays until R7.7–9. Generic Messaging retained APP; mock generation DEMO, receiving/forwarding APP.
+- APP/DEMO/TBD: current module inventory has 14 active modules (M01–M13 and M18) and 4 permanently retired/reserved IDs (M14–M17). M12/M13 remain TBD in ownership classification while their current persistence responsibilities and accepted guarantees remain. Target app/test/demo separation remains as recorded; current `testing/` playground remains. Generic Messaging retained APP; mock generation DEMO, receiving/forwarding APP.
 - R6 implementation choices (not new approved ADRs): minimal contract extraction, preserve adapter import compatibility, independent M12/M13 workflow classes and scheduler injection; no generic workflow/repository framework; M16 existing reader port sufficient, no hypothetical writer. Evidence: R6.4.A–E reports.
 - No automatic retry, durability or ACK policy change; existing external shapes retained. Any intentional behavior correction requires task-level authorization and a recorded decision where appropriate.
+- The historical R6/R7.10/R8 material may describe SQLite defaults, M14–M17 capabilities or associated routes. Apply the scoped current-source supersession above; preserve those records as historical evidence, and do not infer broader ownership or debt closure.
 
 ## Naming Migration decisions — accepted by operator
 

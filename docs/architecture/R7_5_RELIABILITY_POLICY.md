@@ -154,6 +154,8 @@ records; corrupt canonical records are quarantined and are not treated as pendin
 
 ## Evidence limits
 
+**Current-source supersession:** SRD.2 supersedes only P06's R7.5-D06 M16 catalog storage/DTO/relationship preservation clause. The R7.5-D06 decision remains historical evidence. P01–P06's remaining file-store, ACK, retry, dedupe, quarantine, quota and M09 fan-out policies remain binding for retained M12/M13 behavior. See the [SRD.2.D supersession record](../../SRD_2_D_IMPLEMENTATION_RECONCILIATION_REPORT.md#6-scoped-governance-supersession).
+
 Local tests establish deterministic file protocol, workflow classification, retry timing,
 dedupe and process-restart record interpretation. Loopback tests use local peer fakes only.
 No real remote receiver semantics, production deployment filesystem, cross-process

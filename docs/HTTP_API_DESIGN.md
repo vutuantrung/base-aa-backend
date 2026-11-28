@@ -1,44 +1,30 @@
-# HTTP API Design — api-data.json
+# AS HTTP API
 
-Source of truth: user-provided `api-data.json`. This change adds **GET** endpoints only.
+The current inbound HTTP API exposes a health endpoint and generic message submission:
 
-| Endpoint | Success | Missing |
-|---|---|---|
-| `GET /api/aa` | One AA connection object | 404 |
-| `GET /api/browser/all` | Array of `{browser: {...}}` | 200 `[]` |
-| `GET /api/browser/:id` | `{browser: {...}}` | 404 |
-| `GET /api/extension/:id` | Extension object | 404 |
-| `GET /api/extension/:id/activities` | Activity array | 404 unknown extension, 200 `[]` when empty |
-| `GET /api/extension/:id/tasks` | Task array | 404 unknown extension, 200 `[]` when empty |
+| Endpoint | Behavior |
+|---|---|
+| `GET /health` | Returns `{ "status": "ok" }`; it reports listener health, not peer or workflow readiness. |
+| `POST /api/messages` | Validates and submits a generic `session` or `worker` message. Invalid bodies receive 400; accepted messages receive 202. |
 
-All endpoints inherit existing `/api` API-key middleware.
+When `API_KEY` is configured, `/api/*` authentication runs before route matching. Missing or incorrect keys receive 401. An authenticated request to an unknown path receives the ordinary Express 404.
 
-## Contract notes
+The following eleven REST method/path contracts are intentionally removed with M14 Generic Session, M15 Process Usage, and M16 AA Catalog:
 
-- AA is a singular endpoint without an ID in the file. Implementation returns the record with the largest `connectedTime`; no records returns 404. **This selection rule is an implementation decision**, not specified in the input.
-- `/api/browser/all` returns an array of browser wrappers, and `/api/browser/:id` returns one browser wrapper exactly as depicted.
-- Activities in the source contain duplicated `id` keys. Response exposes one `id` property.
-- Activity platform values use `Facebook | Tiktok | Threads`, whereas tasks use `facebook | tiktok | threads`. Both distinctions are intentionally preserved.
-- `scheduleTime` remains a string with the documented pipe-delimited pattern; its units and calendar semantics are unspecified.
-- `connectedTime`, `lastHeartbeatTime`, `disconnectedTime`, `createdTime`, etc. are returned as numeric values unchanged. Their units are unspecified in the source.
-- `status` for AA, browser `type`, and features are free-form strings because the source gives no enumerations.
-- `supportingPlatforms` is preserved as an array of objects each keyed by platform name, not silently normalized.
-- `inputs` and `extraMeta` remain JSON objects.
+| Removed method | Removed path |
+|---|---|
+| GET | `/api/sessions` |
+| POST | `/api/sessions` |
+| GET | `/api/sessions/:id` |
+| GET | `/api/process-usage` |
+| POST | `/api/process-usage` |
+| GET | `/api/aa` |
+| GET | `/api/browser/all` |
+| GET | `/api/browser/:id` |
+| GET | `/api/extension/:id` |
+| GET | `/api/extension/:id/activities` |
+| GET | `/api/extension/:id/tasks` |
 
-## Data and boundaries
+These are intentional breaking changes. No compatibility handlers, SQLite-disabled response contract, alias routes or migration behavior remain. When `API_KEY` is configured, missing or invalid credentials receive 401 before route matching; valid authentication reaches the ordinary unmatched-route 404. The current route/auth assertions are in `tests/http-gateway.test.ts`; accepted evidence is summarized in [SRD.4](../SRD_4_CONDITIONAL_FEATURE_ACCEPTANCE_REPORT.md).
 
-Business contracts live in `modules/aa-catalog/contracts.ts`. The SQLite adapter lives in `modules/aa-catalog/sqlite-catalog.ts`, and HTTP-only routing lives in `infrastructure/http/aa-catalog-router.ts`.
-
-Five new SQLite tables hold serialized DTOs: `AaConnection`, `AaBrowser`, `AaExtension`, `AaActivity`, `AaTask`. Activity/task records additionally index `extension_id`. Existing Session and ProcessUsage schemas remain untouched.
-
-The repository exposes internal `upsert*` methods to integrate with a future AA/extension synchronizer. **No write endpoints were requested or added.** There is no sample data inserted in production. Therefore initially `GET /api/aa` and single-record endpoints return 404, `GET /api/browser/all` returns `[]`, until real data is ingested.
-
-For a future iteration, confirm whether connection status is sourced from Socket.IO events, how AA relates to browsers, and whether timestamps are seconds or milliseconds.
-
-## Test
-
-```sh
-npm install
-npm run typecheck
-npm test
-```
+Socket.IO namespaces `/session` and `/worker`, CDC Engine.IO path `/ws` (namespace `/`), feature-gated `/peers`, generic messaging, peer messaging, and M12/M13 task/resource-selection workflows are separate retained contracts. Retiring M14's generic session persistence did not retire the Socket.IO `/session` namespace or the CDC session protocol. See [current architecture](architecture/ARCHITECTURE.md), [module boundaries](architecture/MODULE_BOUNDARIES.md), and [SRD.2.D reconciliation](../SRD_2_D_IMPLEMENTATION_RECONCILIATION_REPORT.md).

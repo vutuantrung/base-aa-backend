@@ -1,6 +1,8 @@
 # NM.3.3.D ARM Application Configuration Templates
 
-Templates only. Do not copy into installed configuration until the separately authorized NM.3.3.V verification step. Root: `/home/parker/nm-verification/naming-migration-v1.1.0/arm-storage/applications/<id>/application-config.json`.
+> **Historical template — not valid current AS configuration.** These examples document the separate pre-SRD.2 Naming Migration checkpoint and are preserved as historical evidence. The `ENABLE_SQLITE` key below is obsolete and unsupported by current AS. Do not copy this AS block into any current deployment. Current SQLite-removal packaging and managed-runtime status are in [PROJECT_STATE](../architecture/PROJECT_STATE.md) and the [deferred ARM verification item](../upcomming-features/ARM_MANAGED_AS_DEPLOYMENT_VERIFICATION.md).
+
+Templates only. They were not current installation instructions even at the time of writing: do not copy into installed configuration except as described by the historical NM.3.3.V evidence. Root: `/home/parker/nm-verification/naming-migration-v1.1.0/arm-storage/applications/<id>/application-config.json`.
 
 Use the existing protected shared `API_KEY`; the placeholder below is not a credential. ARM supplies trusted `HOST=127.0.0.1`, so HOST is omitted from application config.
 

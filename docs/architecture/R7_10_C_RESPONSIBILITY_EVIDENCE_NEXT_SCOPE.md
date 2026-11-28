@@ -2,6 +2,8 @@
 
 **Status:** owner-review proposal only. No survey or implementation is authorized by this document.
 
+> **Current-source supersession:** This proposal's M14/M15 APP classifications and SQLite environment flags reflect the pre-SRD.2 source checkpoint. SRD.2 retires M14–M17 without renumbering; M12/M13 remain TBD. This historical evidence/provider proposal is otherwise unchanged. See the [SRD.2.D supersession record](../../SRD_2_D_IMPLEMENTATION_RECONCILIATION_REPORT.md#6-scoped-governance-supersession).
+
 ## Evidence available in the repository
 
 | Candidate evidence area | Repository-grounded surface | Evidence provider needed | What local evidence does not establish |

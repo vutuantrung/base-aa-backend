@@ -2,11 +2,15 @@
 
 **Status: APPROVED for R7.7.B implementation.** Architecture owner approved D01–D07 as recorded in the R7.7.B implementation prompt. These decisions authorize test-architecture changes only; production behavior, public contracts, runtime policy and data behavior remain out of scope.
 
+> **Current-source supersession:** SRD.2 removes the native SQLite dependency, preflight, and `nativeSQLite` requirement. Historical R7.7 inventory and decision evidence remain unchanged; current profile and test manifest rules retain generic listener, filesystem, process, and time-sensitive requirements. See the [SRD.2.D supersession record](../../SRD_2_D_IMPLEMENTATION_RECONCILIATION_REPORT.md#6-scoped-governance-supersession).
+
+> **SRD.5 current verification overlay:** The old context, profile examples and native-SQLite requirements below describe the R7.7 checkpoint and are historical; do not use their retired M14/M15 test paths, SQLite assumptions, counts, or “architecture currently red” statements as current instructions. Current supported scripts are `npm run test:fast`, `npm run test:integration`, `npm run test:full`, and the unchanged serial backend command `npm test -- --test-concurrency=1`. On the approved isolated source snapshot and Node `v22.23.5` / npm `10.9.9`, the Human Operator confirmed exit code 0 for offline `npm ci`, `npm run check:architecture`, and all three profiles. This accepted command-level evidence contains no independently inspected raw logs or test counts. See [SRD.5 report](../../SRD_5_DOCUMENTATION_AND_FINAL_CHECKPOINT_REPORT.md).
+
 ## Context and constraints
 
-Current verification consists of 49 backend Node test files (250 registered tests), five playground Node test files (32 tests), source ownership enforcement in `scripts/check-architecture.ts`, TypeScript checks/build, and child-process crash tests included in the backend suite. See the [test inventory](../testing/R7_7_TEST_INVENTORY.json) and [responsibility map](../testing/R7_7_RESPONSIBILITY_VERIFICATION_MAP.md).
+The historical counts in this policy are not current totals. The maintained manifest and supported profile definitions are in `docs/testing/R7_7_TEST_MANIFEST.json` and `scripts/run-test-profile.mjs`; accepted SRD.3 command results are summarized in the current checkpoint report.
 
-Preserve approved R7.2–R7.6 behavior, including R7.5 P01–P06 and R7.6 D01–D06: exact ACK contracts, ACK-gated ingress, no unsafe replay, quarantine and uncertain-state recovery, no stale lock auto-removal, current quotas/dedupe behavior, M09 fail-fast/partial fan-out, one 15-second default M02 deadline and writer ownership until potential mutators settle. TD02, TD12, TD13 and broad TD15 diagnostics remain deferred/open. M12–M15 classification remains TBD. Keep `npm test` behavior backward compatible during any approved migration.
+Preserve approved R7.2–R7.6 behavior, including R7.5 P01–P06 and R7.6 D01–D06: exact ACK contracts, ACK-gated ingress, no unsafe replay, quarantine and uncertain-state recovery, no stale lock auto-removal, current quotas/dedupe behavior, M09 fail-fast/partial fan-out, one 15-second default M02 deadline and writer ownership until potential mutators settle. TD02, TD12, TD13 and broad TD15 diagnostics remain deferred/open. M12/M13 ownership classification remains TBD; M14–M17 are retired/reserved under SRD.2. Keep `npm test` behavior backward compatible during any approved migration.
 
 ## D01 — Classification and responsibility tags
 

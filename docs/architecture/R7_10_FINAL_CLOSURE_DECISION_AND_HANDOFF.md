@@ -2,6 +2,8 @@
 
 **Status:** all approved R7.10 discovery, characterization and decision scope is documented; final closure awaits Architecture Owner review. **No implementation or next-phase work is authorized.**
 
+> **Current-source boundary:** This R7.10 handoff records the earlier SQLite-enabled source and M14/M15 ownership. Its pending-review status is also historical: R7.10 was subsequently accepted CLOSED within its approved scope, as recorded in the current R8 policy/checkpoint. SRD.2 later removed SQLite and retired M14–M17, with scoped supersession recorded in [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md). Treat SQLite defaults, old route behavior, and M14/M15 APP statements below as historical evidence. Current M12/M13 ownership remains TBD; M02 extraction remains deferred. Do not use this R7.10 record as current configuration/deployment guidance.
+
 ## Baseline and evidence map
 
 Source baseline is `3af7920814e2260ae3cdfeef220ef75fbea0daeb` on `main`. R7.10.A assessed RA01–RA09/M01–M18 and prepared AS-D01–AS-D06. The later approval record in [A policy](R7_10_A_ARCHITECTURE_SCOPE_DECISION_POLICY.md) is binding: A=A ownership evidence objective; AS-D02=B selected exact feature-mode characterization; AS-D03=A keeps M12/M13 TBD and M14/M15 APP; AS-D04=A separates discovery from implementation; AS-D05=A scoped proportional verification; AS-D06=A bounded owner-approved checkpoints.

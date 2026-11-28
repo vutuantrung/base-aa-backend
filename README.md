@@ -1,10 +1,10 @@
 # base-aa-backend
 
-Extendable **TypeScript + Express + Socket.IO + SQLite** backend using business-boundary-first modular monolith architecture.
+Extendable **TypeScript + Express + Socket.IO** backend using business-boundary-first modular monolith architecture. SQLite Removal is implemented and accepted with limitations; the current AS runtime has no SQLite persistence or SQLite-dependent REST contracts. ARM-managed installation/runtime verification remains deferred, and production readiness is not established. See [current project state](docs/architecture/PROJECT_STATE.md) and [SRD.4 acceptance](SRD_4_CONDITIONAL_FEATURE_ACCEPTANCE_REPORT.md).
 
 ## Getting started
 
-Requires Node.js 22+ and build tooling for native `better-sqlite3`.
+Requires Node.js 22+. The accepted feature verification baseline used Node.js `v22.23.5` and npm `10.9.9`.
 
 ```bash
 npm install
@@ -14,29 +14,32 @@ npm run build
 npm test
 ```
 
-For local environment configuration, export the values in `.env` using your shell or use Node's `--env-file=.env` when launching the compiled app. Default HTTP port is `3000` and default database is `./data/app.db`. Optional `HOST` accepts an IPv4 or IPv6 literal and binds the shared HTTP/Socket.IO listener to that address; unset `HOST` preserves Node's prior unspecified-host behavior. Empty, whitespace-only, non-IP, or padded values are rejected. For standalone loopback-only use, set `HOST=127.0.0.1`.
+For local environment configuration, export the values in `.env` using your shell or use Node's `--env-file=.env` when launching the compiled app. Default HTTP port is `3000`. Optional `HOST` accepts an IPv4 or IPv6 literal and binds the shared HTTP/Socket.IO listener to that address; unset `HOST` preserves Node's prior unspecified-host behavior. Empty, whitespace-only, non-IP, or padded values are rejected. For standalone loopback-only use, set `HOST=127.0.0.1`.
 
 ## Business boundaries
 
-- **Session** (`src/modules/session`): `Session(id, name)` repository abstraction and SQLite implementation.
-- **Process Usage** (`src/modules/process-usage`): `ProcessUsage(id, pid, cpu, memory)` repository abstraction and SQLite implementation.
 - **Messaging** (`src/modules/messaging`): `SendMessage` use case using only transport-agnostic `MessagePublisher`.
-- **Infrastructure** (`src/infrastructure`): Express/Socket.IO adapters and database bootstrap.
+- **Infrastructure** (`src/infrastructure`): Express and Socket.IO adapters.
 - **Shared contracts** (`src/shared`): message envelopes, channels, publisher/consumer interfaces, and connectable HTTP/Socket clients.
 
-Composition root is `src/app/create-app.ts`. Keep business code independent of transport and database libraries as features grow. SQLite is an embedded local database, **not a separate DB server**.
+Composition root is `src/app/create-app.ts`. M12 task workflow and M13 resource selection retain their independent file-backed persistence.
+
+## Configuration and persistence
+
+Current AS configuration includes `PORT` (default `3000`), optional IP-literal `HOST`, optional `API_KEY`, `SOCKET_CORS_ORIGIN` (default `http://localhost:5173`), `ENABLE_TEST_PEERS` (enabled only by exact value `1`), and `SHUTDOWN_TIMEOUT_MS` (default `15000`, accepted range `1`–`120000`). When peer mode is enabled, `CDC_URL` defaults to `http://127.0.0.1:3001` and `CDC_SOCKET_PATH` to `/ws`. VM fields are `VM_UDID`, `VM_SDK`, `VM_MODEL`, `VM_ABI`, `VM_FOR_SEARCH`, and `VM_PLATFORMS`.
+
+M12 and M13 use separate `AS_TASK_STORE_DIR` (default `./data/tasks`) and `AS_SELECTION_STORE_DIR` (default `./data/resource-selections`) directories. Their atomic JSON receipts and shared `.r7.5-outbox` behavior remain. See the [outbox operations guide](docs/operations/R7_5_RELIABILITY_OUTBOX.md) for writer ownership, recovery and retention requirements. `ENABLE_SQLITE`, `DB_PATH`, `enableSqlite`, and `dbPath` are unsupported; no compatibility alias or migration behavior exists.
 
 ## Endpoints
 
 | Method | URL | Description |
 |---|---|---|
-| GET | `/health` | Liveness |
-| GET | `/api/sessions` | List sessions |
-| GET | `/api/sessions/:id` | Find session |
-| POST | `/api/sessions` | `{ "name": "demo" }` |
-| GET | `/api/process-usage?pid=123` | List process usage, optional PID filter |
-| POST | `/api/process-usage` | `{ "pid": 123, "cpu": 12.5, "memory": 1024 }` |
+| GET | `/health` | Liveness response `{ "status": "ok" }` |
 | POST | `/api/messages` | `{ "channel": "session", "event": "updated", "payload": {} }` |
+
+The retired session, process-usage, AA catalog, browser, and extension REST routes are not mounted. With `API_KEY` configured, missing or incorrect credentials receive 401 before route matching; an authenticated request to a retired route receives the ordinary unmatched 404.
+
+The removed method/path contracts are listed in [HTTP API design](docs/HTTP_API_DESIGN.md). They are intentional breaking changes; no compatibility routes or SQLite-disabled response contract remain. Retiring M14 Generic Session does not remove Socket.IO `/session`.
 
 Socket.IO namespaces are `/session` and `/worker`. Send and receive the `message` event. The inbound socket message is `{ event, payload, correlationId? }`, while the outbound event is `{ id, channel, event, payload, timestamp, correlationId? }`.
 
@@ -63,9 +66,8 @@ await socket.close();
 - The envelope is created once by the bus to prevent transport-forwarding loops. Only **inbound** requests publish; Socket.IO outbound events do not automatically republish.
 - Validation applies to HTTP requests and incoming socket messages. Payloads must be JSON serializable.
 - Set `API_KEY` to require `x-api-key` on `/api/*` and `auth.token` on socket connections. Production needs TLS, scoped credentials/authorization and rate limiting.
-- Message delivery is in-memory, best-effort and **not persistent**. Future durable delivery can use outbox, queue, or broker without changing publisher consumers.
+- Generic message-bus delivery is in-memory and best-effort. Separately, retained M12 task workflow and M13 resource selection use independent file-backed persistence with atomic JSON records and reliable outbox behavior; AS is not stateless. Their existing formats and recovery semantics remain. See [module boundaries](docs/architecture/MODULE_BOUNDARIES.md).
 - Both namespaces use the same local bus but are isolated by channel. There is no automatic message cross-routing between `session` and `worker`; that should be an explicit business use case.
-- Add DB migrations before changing the schema after production deployment.
 
 ## Phase 2 — Message Routing & Forwarding
 
@@ -80,7 +82,6 @@ import { createApplication } from './src/app/create-app.js';
 import { defaultRoutes } from './src/modules/messaging/route-registry.js';
 
 const app = createApplication({
-  dbPath: './data/app.db',
   corsOrigin: 'http://localhost:5173',
   webhooks: {
     collector: { url: 'http://127.0.0.1:4000/events' }
@@ -104,11 +105,6 @@ await app.listen(3000);
 See [Phase 2 design and test guide](docs/PHASE_2_MESSAGE_ROUTING.md) for routing semantics, failure cases, security and limitations.
 
 **Delivery guarantees:** best-effort only; webhook POST is not the same as delivering a reverse response to an HTTP-only browser client. There is no durable retry, no route persistence and no remote subscriber acknowledgment yet.
-
-## AA / Browser / Extension read API
-
-Added the six GET endpoints specified in `api-data.json`. See [HTTP API design](docs/HTTP_API_DESIGN.md) for contracts and limitations. Records are stored locally in SQLite and can be populated via the internal `app.catalog.upsert*` repository methods; no additional public write API or mock records have been introduced.
-
 
 ## Local integration playground
 
@@ -142,6 +138,6 @@ The peer feature gate is enabled with `ENABLE_TEST_PEERS=1`. Current backend sto
 
 Generate local ARM ZIP packages with `bash scripts/package-for-arm.sh`. The script runs the backend typecheck and build, then writes `as-1.0.0.zip`, `cdc-1.0.0.zip`, `eserver-1-1.0.0.zip`, `eserver-2-1.0.0.zip`, and `spa-1.0.0.zip` under `arm-packages/`. Set `VERSION` to select the package version. To keep output isolated from existing releases, set `ARM_PACKAGE_OUTPUT` to a new empty directory, for example `ARM_PACKAGE_OUTPUT=/tmp/as-arm-packages VERSION=1.0.0 bash scripts/package-for-arm.sh`.
 
-The AS package reads `HOST`, `CDC_URL`, `CDC_SOCKET_PATH`, `AS_TASK_STORE_DIR`, and `AS_SELECTION_STORE_DIR`; the two storage defaults are `./data/tasks` and `./data/resource-selections`, each with a `.r7.5-outbox` subdirectory. SQLite remains controlled by `ENABLE_SQLITE` and `DB_PATH` (default `./data/app.db`). For ARM-managed AS, omit application-config `HOST`; ARM supplies trusted `HOST=127.0.0.1`. Configure `PORT=3000` for AS, `PORT=3001` for CDC, `PORT=3002` and `PORT=3012` for EServer 1/2, and `PORT=3003` for SPA. EServers preserve `PORT`-first source precedence; their ARM templates should not use redundant `ESERVER_PORT`. ARM's `process.port` is assigned metadata, not proof of a bound listener; verify actual addresses and ports from the operating system. The package script does not package AA Electron.
+The AS package reads `HOST`, `PORT`, `API_KEY`, `CDC_URL`, `CDC_SOCKET_PATH`, `ENABLE_TEST_PEERS`, `AS_TASK_STORE_DIR`, and `AS_SELECTION_STORE_DIR`; the two storage defaults are `./data/tasks` and `./data/resource-selections`, each with a `.r7.5-outbox` subdirectory. `ENABLE_SQLITE`, `DB_PATH`, `enableSqlite`, and `dbPath` are not supported settings. For ARM-managed AS, omit application-config `HOST`; ARM supplies trusted `HOST=127.0.0.1`. Configure `PORT=3000` for AS, `PORT=3001` for CDC, `PORT=3002` and `PORT=3012` for EServer 1/2, and `PORT=3003` for SPA. EServers preserve `PORT`-first source precedence; their ARM templates should not use redundant `ESERVER_PORT`. ARM's `process.port` is assigned metadata, not proof of a bound listener; verify actual addresses and ports from the operating system. The package script does not package AA Electron.
 
-Package generation verifies local artifacts only. The Naming Migration's isolated deployment installed and activated AS 1.1.1 and peer releases 1.1.0, but runtime verification remains partial: corrected AS binding and EServer fixed ports were not verified because NM.3.3.V-R.2 was deferred before startup by the network-isolation restriction. Preserve existing isolated state; no legacy state was automatically migrated. See the [deployment runbook](docs/operations/NAMING_MIGRATION_DEPLOYMENT_RUNBOOK.md) and [closure status](NAMING_MIGRATION_CLOSURE.md). Do not treat local packaging checks as deployment or production readiness.
+SQLite-removal ARM packaging passed SRD.3.D.1 (7/7): five archives passed generation and integrity/inventory checks, and ARM compatibility was assessed from source. This does not establish ARM-managed upload, install, activation or process lifecycle. Those remain DEFERRED / UNVERIFIED in the [ARM verification backlog](docs/upcomming-features/ARM_MANAGED_AS_DEPLOYMENT_VERIFICATION.md). The separate Naming Migration deployment remains partial; preserve its isolated state. Existing legacy DB/WAL/SHM files are not migrated, archived or deleted. See the [deployment runbook](docs/operations/NAMING_MIGRATION_DEPLOYMENT_RUNBOOK.md) and [project checkpoint](docs/architecture/PROJECT_STATE.md). Production readiness is NOT ESTABLISHED.
