@@ -6,7 +6,6 @@ import type { NewMessage } from '../src/shared/contracts/message.js';
 
 const sent: NewMessage[] = [];
 const http = createServer(createHttpApp({
-  sqliteEnabled: false,
   apiKey: 'test-key',
   sender: {
     async execute(message) {
@@ -27,21 +26,28 @@ after(async () => {
   if (http.listening) await new Promise<void>((resolve, reject) => http.close(error => error ? reject(error) : resolve()));
 });
 
-test('health is public and API authentication precedes SQLite availability', async () => {
+test('health is public and API authentication precedes unmatched removed routes', async () => {
   const health = await fetch(`${baseUrl}/health`);
   assert.equal(health.status, 200);
   assert.deepEqual(await health.json(), { status: 'ok' });
 
-  const unauthorized = await fetch(`${baseUrl}/api/sessions`);
-  assert.equal(unauthorized.status, 401);
-  assert.deepEqual(await unauthorized.json(), { error: 'unauthorized' });
-
-  const disabled = await fetch(`${baseUrl}/api/sessions`, { headers: { 'x-api-key': 'test-key' } });
-  assert.equal(disabled.status, 503);
-  assert.deepEqual(await disabled.json(), { error: 'SQLITE_DISABLED' });
+  const removedRoutes = [
+    ['GET', '/api/sessions'], ['POST', '/api/sessions'], ['GET', '/api/sessions/1'],
+    ['GET', '/api/process-usage'], ['POST', '/api/process-usage'], ['GET', '/api/aa'],
+    ['GET', '/api/browser/all'], ['GET', '/api/browser/1'], ['GET', '/api/extension/1'],
+    ['GET', '/api/extension/1/activities'], ['GET', '/api/extension/1/tasks']
+  ];
+  for (const [method, path] of removedRoutes) {
+    const missing = await fetch(`${baseUrl}${path}`, { method });
+    assert.equal(missing.status, 401, `${method} ${path} without key`);
+    const invalid = await fetch(`${baseUrl}${path}`, { method, headers: { 'x-api-key': 'wrong-key' } });
+    assert.equal(invalid.status, 401, `${method} ${path} with wrong key`);
+    const valid = await fetch(`${baseUrl}${path}`, { method, headers: { 'x-api-key': 'test-key' } });
+    assert.equal(valid.status, 404, `${method} ${path} with valid key`);
+  }
 });
 
-test('message validation and response remain available while SQLite is disabled', async () => {
+test('message validation and response remain available', async () => {
   const invalid = await fetch(`${baseUrl}/api/messages`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': 'test-key' }, body: JSON.stringify({ channel: 'unknown' })
   });

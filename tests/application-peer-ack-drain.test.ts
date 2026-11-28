@@ -44,7 +44,7 @@ before(async () => {
   process.env.AS_TASK_STORE_DIR = join(root, 'tasks');
   process.env.AS_SELECTION_STORE_DIR = join(root, 'selections');
   cdc = await createMockCdc();
-  app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true, apiKey: 'test',
+  app = createApplication({ corsOrigin: '*', enableTestPeers: true, apiKey: 'test',
     cdc: { url: cdc.url, vmInfo: { udid: 'drain-vm', sdk: '', model: '', abi: '', forSearch: false, platforms: [] } } });
   base = `http://127.0.0.1:${await app.listen(0)}`;
   await withTimeout(cdc.arrival.then(() => undefined), 'AS did not connect to local Cdc');

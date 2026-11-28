@@ -3,38 +3,22 @@ import { test } from 'node:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import Database from 'better-sqlite3';
 import { io } from 'socket.io-client';
 import { createApplication, type ApplicationInstance } from '../src/app/create-app.js';
 import { startApplication, stopApplication } from '../src/app/lifecycle.js';
 import type { ResolvedConfiguration } from '../src/config/configuration.js';
-import { SqliteAaCatalogRepository } from '../src/modules/aa-catalog/sqlite-catalog.js';
-import { SqliteProcessUsageRepository } from '../src/modules/process-usage/process-usage.js';
-import { SqliteSessionRepository } from '../src/modules/session/session.js';
-
-const omittedSqlite = createApplication({ dbPath: ':memory:', corsOrigin: '*' });
-const enabledSqlite = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: true });
-const disabledSqlite = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false });
-const dynamicSqliteEnabled = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: true });
-const dynamicSqliteDisabled = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false });
-const concreteSessions: SqliteSessionRepository = enabledSqlite.sessions;
-const concreteUsage: SqliteProcessUsageRepository = enabledSqlite.usage;
-const concreteCatalog: SqliteAaCatalogRepository = enabledSqlite.catalog;
-const broadSessions: SqliteSessionRepository | undefined = disabledSqlite.sessions;
-const broadUsage: SqliteProcessUsageRepository | undefined = disabledSqlite.usage;
-const broadCatalog: SqliteAaCatalogRepository | undefined = dynamicSqliteDisabled.catalog;
 const configuration: ResolvedConfiguration = {
   port: 0,
   host: undefined,
   enableTestPeers: false,
   application: {
-    dbPath: ':memory:', corsOrigin: '*', apiKey: undefined,
-    enableSqlite: false, enableTestPeers: false, cdc: undefined, shutdownTimeoutMs: 15_000
+    corsOrigin: '*', apiKey: undefined,
+    enableTestPeers: false, cdc: undefined, shutdownTimeoutMs: 15_000
   }
 };
 const compatibleApplication: ApplicationInstance = createApplication(configuration.application);
 
-void [concreteSessions, concreteUsage, concreteCatalog, broadSessions, broadUsage, broadCatalog, compatibleApplication];
+void compatibleApplication;
 
 const cdcConfig = {
   url: 'http://127.0.0.1:1',
@@ -43,37 +27,10 @@ const cdcConfig = {
 const exampleProbe = { from: 'cdc', to: 'aa', payload: { type: 'demo.modified-param', version: '1.0', data: {} },
   version: '1.0', kind: 'event', channel: 'worker', event: 'message', id: 'compatibility-probe', timestamp: 0 } as const;
 
-test('SQLite overloads and runtime values preserve concrete and optional repository handles', async () => {
-  const applications = [omittedSqlite, enabledSqlite, disabledSqlite, dynamicSqliteEnabled, dynamicSqliteDisabled];
-  try {
-    for (const app of [omittedSqlite, enabledSqlite, dynamicSqliteEnabled]) {
-      assert.ok(app.sessions);
-      assert.ok(app.usage);
-      assert.ok(app.catalog);
-    }
-    for (const app of [disabledSqlite, dynamicSqliteDisabled]) {
-      assert.equal(app.sessions, undefined);
-      assert.equal(app.usage, undefined);
-      assert.equal(app.catalog, undefined);
-    }
-
-    const session = enabledSqlite.sessions.create('compatibility');
-    assert.deepEqual(enabledSqlite.sessions.get(session.id), session);
-    assert.deepEqual(enabledSqlite.sessions.list(), [session]);
-    assert.deepEqual(omittedSqlite.sessions.list(), []);
-
-    const usage = enabledSqlite.usage.create({ pid: 42, cpu: 0.25, memory: 128 });
-    assert.deepEqual(enabledSqlite.usage.list(), [usage]);
-    assert.deepEqual(omittedSqlite.usage.list(), []);
-  } finally {
-    await Promise.all(applications.map(app => app.close()));
-  }
-});
-
 test('Cdc connector exists only when peer gateway and Cdc config are both supplied', async () => {
-  const disabledPeers = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false, cdc: cdcConfig });
-  const missingCdc = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false, enableTestPeers: true });
-  const enabled = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false, enableTestPeers: true, cdc: cdcConfig });
+  const disabledPeers = createApplication({ corsOrigin: '*', cdc: cdcConfig });
+  const missingCdc = createApplication({ corsOrigin: '*', enableTestPeers: true });
+  const enabled = createApplication({ corsOrigin: '*', enableTestPeers: true, cdc: cdcConfig });
   try {
     assert.equal(disabledPeers.cdcConnector, undefined);
     assert.equal(missingCdc.cdcConnector, undefined);
@@ -85,33 +42,18 @@ test('Cdc connector exists only when peer gateway and Cdc config are both suppli
   }
 });
 
-test('duplicate route IDs fail construction and the acquired SQLite database can be reopened', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'as-r79d-duplicate-route-'));
-  const dbPath = join(root, 'app.db');
+test('duplicate route IDs fail construction without acquiring external resources', () => {
   const route = { id: 'duplicate', source: 'worker' as const, event: 'message',
     destinations: [{ transport: 'socket' as const, channel: 'worker' as const }] };
 
-  try {
-    assert.throws(() => createApplication({ dbPath, corsOrigin: '*', routes: [route, route] }), {
-      name: 'Error', message: 'Duplicate route: duplicate'
-    });
-
-    const database = new Database(dbPath);
-    try {
-      const sessionTable = database.prepare('SELECT name FROM sqlite_master WHERE type = ? AND name = ?')
-        .get('table', 'Session') as { name: string } | undefined;
-      assert.equal(sessionTable?.name, 'Session');
-    } finally {
-      database.close();
-    }
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  assert.throws(() => createApplication({ corsOrigin: '*', routes: [route, route] }), {
+    name: 'Error', message: 'Duplicate route: duplicate'
+  });
 });
 
 test('blank Cdc UDID fails construction with the public connector validation error', () => {
   assert.throws(() => createApplication({
-    dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true,
+    corsOrigin: '*', enableTestPeers: true,
     cdc: { url: 'http://127.0.0.1:1', vmInfo: { udid: '  ', sdk: '', model: '', abi: '', forSearch: false, platforms: [] } }
   }), { name: 'Error', message: 'CDC VM UDID is required' });
 });
@@ -190,7 +132,7 @@ test('startApplication keeps nested peer mode enabled when top-level demo regist
 });
 
 test('application listen returns the bound ephemeral port and close releases it', async () => {
-  const app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false });
+  const app = createApplication({ corsOrigin: '*' });
   const port = await app.listen(0);
   try {
     assert.ok(port > 0);

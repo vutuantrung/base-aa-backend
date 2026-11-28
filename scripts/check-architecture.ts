@@ -31,7 +31,7 @@ assign('M05', 'module', [
 ]);
 assign('M06', 'module', ['src/modules/peer-messaging/peer-directory.ts']);
 assign('M07', 'module', [
-  'src/infrastructure/http/aa-catalog-router.ts', 'src/infrastructure/http/http-api-router.ts',
+  'src/infrastructure/http/http-api-router.ts',
   'src/infrastructure/http/http-middleware.ts', 'src/infrastructure/http/http-outbound-adapter.ts',
   'src/infrastructure/http/http-server.ts'
 ]);
@@ -48,10 +48,6 @@ assign('M10', 'module', [
 assign('M11', 'module', ['src/modules/peer-messaging/transformation-registry.ts']);
 assign('M12', 'module', ['src/modules/task-workflow/task-file-store.ts', 'src/modules/task-workflow/task-workflow.ts']);
 assign('M13', 'module', ['src/modules/resource-selection/resource-selection-store.ts', 'src/modules/resource-selection/resource-selection-workflow.ts']);
-assign('M14', 'module', ['src/modules/session/contracts.ts', 'src/modules/session/session.ts']);
-assign('M15', 'module', ['src/modules/process-usage/contracts.ts', 'src/modules/process-usage/process-usage.ts']);
-assign('M16', 'module', ['src/modules/aa-catalog/contracts.ts', 'src/modules/aa-catalog/sqlite-catalog.ts']);
-assign('M17', 'module', ['src/infrastructure/database/persistence.ts', 'src/infrastructure/database/sqlite.ts']);
 assign('M18', 'module', ['src/observability/diagnostics.ts']);
 assign('Support', 'support', [
   'src/shared/persistence/atomic-json-record-store.ts',

@@ -20,7 +20,7 @@ before(async () => {
   process.env.AS_SELECTION_STORE_DIR = directory;
   cdc = await createMockCdc();
   app = createApplication({
-    dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true,
+     corsOrigin: '*', enableTestPeers: true,
     cdc: { url: cdc.url, vmInfo: {
       udid: 'selection-vm', sdk: '', model: '', abi: '', forSearch: false, platforms: []
     } }

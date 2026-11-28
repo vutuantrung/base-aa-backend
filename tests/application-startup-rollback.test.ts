@@ -92,7 +92,6 @@ test('post-bind startup rollback fences roots and waits for peer runner and admi
   let cleanupStarted = false;
   let httpBound = true;
   let socketClosed = false;
-  let sqliteClosed = false;
   const originalStartupError = new Error('injected activation failure after HTTP bind');
   const startupOperation = coordinator.run('http', async () => {
     admittedEntered.resolve();
@@ -110,9 +109,7 @@ test('post-bind startup rollback fences roots and waits for peer runner and admi
     assert.equal(peerDraining, true);
     assert.equal(httpBound, true);
     assert.equal(socketClosed, true, 'peer transport closes before dependent resources');
-    assert.equal(sqliteClosed, false);
     httpBound = false;
-    sqliteClosed = true;
   };
   const startupPromise = Promise.reject<number>(originalStartupError);
   const rollback = startupPromise.catch(async error => {
@@ -135,7 +132,6 @@ test('post-bind startup rollback fences roots and waits for peer runner and admi
     assert.equal(cleanupStarted, true);
     assert.equal(socketClosed, true);
     assert.equal(httpBound, false);
-    assert.equal(sqliteClosed, true);
   } finally {
     releasePeer.resolve();
     releaseAdmitted.resolve();

@@ -17,7 +17,6 @@
       "layer": "playground",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -38,7 +37,6 @@
       "layer": "playground",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -59,7 +57,6 @@
       "layer": "playground",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -80,7 +77,6 @@
       "layer": "playground",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": true
@@ -101,55 +97,12 @@
       "layer": "playground",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": true
       },
       "profiles": [
         "integration",
-        "full"
-      ]
-    },
-    {
-      "path": "tests/aa-catalog-boundary.test.ts",
-      "runner": "backend-node-test",
-      "responsibilityIds": [
-        "M07",
-        "M16",
-        "M17"
-      ],
-      "businessFlows": [],
-      "layer": "mixed",
-      "requirements": {
-        "listener": true,
-        "nativeSQLite": true,
-        "filesystem": true,
-        "process": false,
-        "timeSensitive": false
-      },
-      "profiles": [
-        "integration",
-        "full"
-      ]
-    },
-    {
-      "path": "tests/aa-catalog.test.ts",
-      "runner": "backend-node-test",
-      "responsibilityIds": [
-        "M16",
-        "M17"
-      ],
-      "businessFlows": [],
-      "layer": "integration",
-      "requirements": {
-        "listener": true,
-        "nativeSQLite": true,
-        "filesystem": false,
-        "process": false,
-        "timeSensitive": false
-      },
-      "profiles": [
         "full"
       ]
     },
@@ -165,7 +118,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": false,
         "timeSensitive": true
@@ -190,7 +142,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -207,8 +158,7 @@
         "M02",
         "M05",
         "M12",
-        "M13",
-        "M17"
+        "M13"
       ],
       "businessFlows": [
         "M02"
@@ -216,7 +166,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": false,
         "timeSensitive": false
@@ -233,8 +182,7 @@
         "M02",
         "M05",
         "M12",
-        "M13",
-        "M17"
+        "M13"
       ],
       "businessFlows": [
         "M02"
@@ -242,7 +190,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": false,
         "timeSensitive": true
@@ -267,7 +214,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -284,16 +230,12 @@
         "M02",
         "M05",
         "M07",
-        "M08",
-        "M14",
-        "M15",
-        "M16"
+        "M08"
       ],
       "businessFlows": [],
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -319,17 +261,12 @@
         "M11",
         "M12",
         "M13",
-        "M14",
-        "M15",
-        "M16",
-        "M17",
         "M18"
       ],
       "businessFlows": [],
       "layer": "architecture",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": true,
         "process": false,
         "timeSensitive": false
@@ -349,7 +286,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -374,7 +310,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": true
@@ -394,7 +329,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": true
@@ -416,7 +350,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -439,7 +372,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -463,7 +395,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": false,
         "timeSensitive": true
@@ -486,7 +417,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -508,7 +438,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -523,14 +452,12 @@
       "runner": "backend-node-test",
       "responsibilityIds": [
         "M01",
-        "M07",
-        "M17"
+        "M07"
       ],
       "businessFlows": [],
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -551,7 +478,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -570,7 +496,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -595,7 +520,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -616,7 +540,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -636,7 +559,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -656,7 +578,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -676,7 +597,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -700,7 +620,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": true
@@ -722,7 +641,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -745,55 +663,12 @@
       "layer": "mixed",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": true,
         "process": false,
         "timeSensitive": true
       },
       "profiles": [
         "fast",
-        "full"
-      ]
-    },
-    {
-      "path": "tests/process-usage-http-api.test.ts",
-      "runner": "backend-node-test",
-      "responsibilityIds": [
-        "M07",
-        "M15",
-        "M17"
-      ],
-      "businessFlows": [],
-      "layer": "mixed",
-      "requirements": {
-        "listener": true,
-        "nativeSQLite": false,
-        "filesystem": false,
-        "process": false,
-        "timeSensitive": false
-      },
-      "profiles": [
-        "integration",
-        "full"
-      ]
-    },
-    {
-      "path": "tests/process-usage-repository.test.ts",
-      "runner": "backend-node-test",
-      "responsibilityIds": [
-        "M15",
-        "M17"
-      ],
-      "businessFlows": [],
-      "layer": "mixed",
-      "requirements": {
-        "listener": false,
-        "nativeSQLite": true,
-        "filesystem": true,
-        "process": false,
-        "timeSensitive": false
-      },
-      "profiles": [
         "full"
       ]
     },
@@ -810,7 +685,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": false,
         "timeSensitive": true
@@ -830,7 +704,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -850,7 +723,6 @@
       "layer": "integration",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": false,
         "process": false,
         "timeSensitive": true
@@ -866,8 +738,7 @@
         "M02",
         "M10",
         "M12",
-        "M13",
-        "M17"
+        "M13"
       ],
       "businessFlows": [
         "F08",
@@ -877,7 +748,6 @@
       "layer": "process",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": true,
         "timeSensitive": true
@@ -892,8 +762,7 @@
       "runner": "backend-node-test",
       "responsibilityIds": [
         "M12",
-        "M13",
-        "M17"
+        "M13"
       ],
       "businessFlows": [
         "F08",
@@ -903,7 +772,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": true,
         "process": false,
         "timeSensitive": true
@@ -918,8 +786,7 @@
       "runner": "backend-node-test",
       "responsibilityIds": [
         "M05",
-        "M13",
-        "M17"
+        "M13"
       ],
       "businessFlows": [
         "M13"
@@ -927,7 +794,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": false,
         "timeSensitive": false
@@ -948,7 +814,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -961,14 +826,12 @@
       "path": "tests/resource-selection-store.test.ts",
       "runner": "backend-node-test",
       "responsibilityIds": [
-        "M13",
-        "M17"
+        "M13"
       ],
       "businessFlows": [],
       "layer": "contract",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": true,
         "process": false,
         "timeSensitive": false
@@ -991,7 +854,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": true,
         "process": false,
         "timeSensitive": false
@@ -1013,55 +875,12 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
       },
       "profiles": [
         "fast",
-        "full"
-      ]
-    },
-    {
-      "path": "tests/session-http-api.test.ts",
-      "runner": "backend-node-test",
-      "responsibilityIds": [
-        "M07",
-        "M14",
-        "M17"
-      ],
-      "businessFlows": [],
-      "layer": "mixed",
-      "requirements": {
-        "listener": true,
-        "nativeSQLite": false,
-        "filesystem": false,
-        "process": false,
-        "timeSensitive": false
-      },
-      "profiles": [
-        "integration",
-        "full"
-      ]
-    },
-    {
-      "path": "tests/session-repository.test.ts",
-      "runner": "backend-node-test",
-      "responsibilityIds": [
-        "M14",
-        "M17"
-      ],
-      "businessFlows": [],
-      "layer": "mixed",
-      "requirements": {
-        "listener": false,
-        "nativeSQLite": true,
-        "filesystem": true,
-        "process": false,
-        "timeSensitive": false
-      },
-      "profiles": [
         "full"
       ]
     },
@@ -1078,7 +897,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -1098,7 +916,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -1118,7 +935,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -1138,7 +954,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -1158,7 +973,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": false,
         "timeSensitive": true
@@ -1183,7 +997,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": true,
-        "nativeSQLite": true,
         "filesystem": true,
         "process": false,
         "timeSensitive": true
@@ -1207,7 +1020,6 @@
       "layer": "mixed",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": true,
         "process": false,
         "timeSensitive": false
@@ -1226,7 +1038,6 @@
       "layer": "contract",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false
@@ -1247,7 +1058,6 @@
       "layer": "unit",
       "requirements": {
         "listener": false,
-        "nativeSQLite": false,
         "filesystem": false,
         "process": false,
         "timeSensitive": false

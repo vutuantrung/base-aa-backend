@@ -29,7 +29,7 @@ async function close(server: ReturnType<typeof createServer>): Promise<void> {
 
 
 test('one-shot lifecycle shares same-port startup and close results and rejects restart', async () => {
-  const app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false });
+  const app = createApplication({ corsOrigin: '*' });
   const [firstPort, secondPort] = await Promise.all([app.listen(0), app.listen(0)]);
   assert.equal(firstPort, secondPort);
   assert.equal(await app.listen(0), firstPort);
@@ -40,7 +40,7 @@ test('one-shot lifecycle shares same-port startup and close results and rejects 
 
 
 test('close before listen is terminal and idempotent', async () => {
-  const app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false });
+  const app = createApplication({ corsOrigin: '*' });
   await Promise.all([app.close(), app.close()]);
   await assert.rejects(app.listen(0), /draining|stopping|stopped/);
 });
@@ -55,7 +55,7 @@ test('EADDRINUSE rolls back optional peer recovery locks and runner startup', as
   process.env.AS_SELECTION_STORE_DIR = selectionDir;
   const occupied = createServer();
   const port = await listen(occupied);
-  const app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false, enableTestPeers: true });
+  const app = createApplication({ corsOrigin: '*', enableTestPeers: true });
   try {
     await assert.rejects(app.listen(port), { code: 'EADDRINUSE' });
     await assert.rejects(readFile(join(taskDir, '.r7.5-outbox', '.writer.lock')));
@@ -79,7 +79,7 @@ test('close during optional-peer recovery fences the late listener start and rel
   const selectionDir = join(root, 'selections');
   process.env.AS_TASK_STORE_DIR = taskDir;
   process.env.AS_SELECTION_STORE_DIR = selectionDir;
-  const app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false, enableTestPeers: true });
+  const app = createApplication({ corsOrigin: '*', enableTestPeers: true });
   try {
     const starting = app.listen(0);
     const closing = app.close();
@@ -104,8 +104,8 @@ test('same-directory second application fails closed without releasing the first
   const root = await mkdtemp(join(tmpdir(), 'as-lifecycle-shared-runner-'));
   process.env.AS_TASK_STORE_DIR = join(root, 'tasks');
   process.env.AS_SELECTION_STORE_DIR = join(root, 'selections');
-  const first = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false, enableTestPeers: true });
-  const second = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false, enableTestPeers: true });
+  const first = createApplication({ corsOrigin: '*', enableTestPeers: true });
+  const second = createApplication({ corsOrigin: '*', enableTestPeers: true });
   try {
     await first.listen(0);
     await assert.rejects(second.listen(0), /runner already owns this state directory/);
@@ -131,7 +131,7 @@ test('draining keeps health readable, rejects applicable HTTP work, and waits fo
   });
   const webhookPort = await listen(webhook);
   const app = createApplication({
-    dbPath: ':memory:', corsOrigin: '*', enableSqlite: true,
+    corsOrigin: '*',
     routes: [{ id: 'held-webhook', source: 'worker', event: 'hold', destinations: [{ transport: 'http', endpointId: 'local' }] }],
     webhooks: { local: { url: `http://127.0.0.1:${webhookPort}/hook` } }
   });
@@ -146,7 +146,9 @@ test('draining keeps health readable, rejects applicable HTTP work, and waits fo
     const health = await fetch(`http://127.0.0.1:${appPort}/health`);
     assert.equal(health.status, 200);
     assert.deepEqual(await health.json(), { status: 'ok' });
-    const blocked = await fetch(`http://127.0.0.1:${appPort}/api/process-usage`);
+    const blocked = await fetch(`http://127.0.0.1:${appPort}/api/messages`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ channel: 'worker', event: 'hold', payload: {} })
+    });
     assert.equal(blocked.status, 503);
     assert.deepEqual(await blocked.json(), { error: 'APPLICATION_DRAINING' });
     const invalidFirst = await fetch(`http://127.0.0.1:${appPort}/api/messages`, {
@@ -173,7 +175,7 @@ test('one total close deadline rejects without claiming a hung admitted operatio
   });
   const webhookPort = await listen(webhook);
   const app = createApplication({
-    dbPath: ':memory:', corsOrigin: '*', enableSqlite: false, shutdownTimeoutMs: 25,
+    corsOrigin: '*', shutdownTimeoutMs: 25,
     routes: [{ id: 'held-webhook', source: 'worker', event: 'hold', destinations: [{ transport: 'http', endpointId: 'local' }] }],
     webhooks: { local: { url: `http://127.0.0.1:${webhookPort}/hook` } }
   });

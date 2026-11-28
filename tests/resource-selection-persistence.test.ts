@@ -22,7 +22,7 @@ before(async () => {
   oldDirectory = process.env.AS_SELECTION_STORE_DIR;
   directory = await mkdtemp(join(tmpdir(), 'as-selections-'));
   process.env.AS_SELECTION_STORE_DIR = directory;
-  app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true });
+  app = createApplication({ corsOrigin: '*', enableTestPeers: true });
   base = `http://127.0.0.1:${await app.listen(0)}`;
 });
 after(async () => {

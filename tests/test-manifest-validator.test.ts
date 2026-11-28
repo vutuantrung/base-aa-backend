@@ -4,14 +4,14 @@ import { discoverTestFiles, loadAndValidateManifest, validateManifest } from '..
 
 test('maintained manifest matches discovered backend and playground tests', () => {
   const manifest = loadAndValidateManifest();
-  assert.equal(manifest.entries.length, 56);
-  assert.equal(discoverTestFiles().length, 56);
+  assert.equal(manifest.entries.length, 50);
+  assert.equal(discoverTestFiles().length, 50);
 });
 
 test('validator rejects duplicate, missing, orphaned, malformed, and empty profile entries', () => {
   const validEntry = {
     path: 'tests/example.test.ts', runner: 'backend-node-test', responsibilityIds: ['M02'], layer: 'unit',
-    requirements: { listener: false, nativeSQLite: false, filesystem: false, process: false, timeSensitive: false },
+    requirements: { listener: false, filesystem: false, process: false, timeSensitive: false },
     profiles: ['fast', 'integration', 'full']
   };
   const baseline = { schemaVersion: 1, entries: [validEntry] };
@@ -26,6 +26,15 @@ test('validator rejects duplicate, missing, orphaned, malformed, and empty profi
   assert.ok(errors.some(error => error.includes('responsibilityIds')));
   assert.ok(errors.some(error => error.includes('profiles')));
   assert.ok(errors.some(error => error.includes('requirements')));
+});
+
+test('validator rejects unknown requirement metadata', () => {
+  const entry = {
+    path: 'tests/example.test.ts', runner: 'backend-node-test', responsibilityIds: ['M02'], layer: 'unit',
+    requirements: { listener: false, filesystem: false, process: false, timeSensitive: false, legacySQLite: false },
+    profiles: ['full']
+  };
+  assert.ok(validateManifest({ schemaVersion: 1, entries: [entry] }, [entry.path]).some(error => error.includes('requirements contain unknown keys')));
 });
 
 test('newly discovered test absent from manifest fails closed', () => {

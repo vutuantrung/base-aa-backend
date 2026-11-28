@@ -22,7 +22,7 @@ before(async () => {
   if (!address || typeof address === 'string') throw new Error('Missing collector port');
   collectorUrl = `http://127.0.0.1:${address.port}`;
   app = createApplication({
-    dbPath: ':memory:', corsOrigin: '*',
+     corsOrigin: '*',
     webhooks: { collector: { url: `${collectorUrl}/events` } },
     routes: [
       { id: 'local-worker', source: 'worker', event: '*', destinations: [{ transport: 'socket', channel: 'worker' }] },

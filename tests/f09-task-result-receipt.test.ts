@@ -18,7 +18,7 @@ before(async () => {
   oldDirectory = process.env.AS_TASK_STORE_DIR;
   process.env.AS_TASK_STORE_DIR = directory;
   // Intentionally omit the Cdc connector: AS must still acknowledge a durable F09 receipt.
-  app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true });
+  app = createApplication({ corsOrigin: '*', enableTestPeers: true });
   base = `http://127.0.0.1:${await app.listen(0)}`;
 });
 after(async () => {

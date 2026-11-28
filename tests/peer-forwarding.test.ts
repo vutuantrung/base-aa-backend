@@ -11,7 +11,7 @@ let base: string;
 before(async () => {
   cdc = await createMockCdc();
   app = createApplication({
-    dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true,
+     corsOrigin: '*', enableTestPeers: true,
     apiKey: 'test', cdc: { url: cdc.url, vmInfo: { udid: 'test-vm', sdk: '', model: '', abi: '', forSearch: false, platforms: [] } }
   });
   app.transformations.register({

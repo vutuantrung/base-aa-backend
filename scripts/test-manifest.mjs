@@ -8,7 +8,7 @@ const responsibilityIds = new Set([...Array.from({ length: 18 }, (_, index) => `
 const layers = new Set(['unit', 'contract', 'integration', 'process', 'playground', 'mixed', 'architecture']);
 const runners = new Set(['backend-node-test', 'playground-node-test']);
 const profiles = new Set(['fast', 'integration', 'full']);
-const requirementKeys = ['listener', 'nativeSQLite', 'filesystem', 'process', 'timeSensitive'];
+const requirementKeys = ['listener', 'filesystem', 'process', 'timeSensitive'];
 
 function matchingFiles(directory, pattern) {
   return readdirSync(join(root, directory), { withFileTypes: true })
@@ -41,7 +41,8 @@ export function validateManifest(manifest, discoveredFiles) {
     if (!Array.isArray(entry.responsibilityIds) || entry.responsibilityIds.length === 0 || entry.responsibilityIds.some(id => !responsibilityIds.has(id))) errors.push(`${entry.path}: invalid or empty responsibilityIds`);
     if (!Array.isArray(entry.profiles) || entry.profiles.length === 0 || entry.profiles.some(profile => !profiles.has(profile))) errors.push(`${entry.path}: invalid or empty profiles`);
     if (!entry.requirements || requirementKeys.some(key => typeof entry.requirements[key] !== 'boolean')) errors.push(`${entry.path}: requirements must define boolean ${requirementKeys.join(', ')}`);
-    if (entry.profiles?.includes('fast') && (entry.requirements?.listener || entry.requirements?.nativeSQLite || entry.requirements?.process)) errors.push(`${entry.path}: fast profile requires listener/native SQLite/process`);
+    if (entry.profiles?.includes('fast') && (entry.requirements?.listener || entry.requirements?.process)) errors.push(`${entry.path}: fast profile requires listener/process`);
+    if (entry.requirements && Object.keys(entry.requirements).some(key => !requirementKeys.includes(key))) errors.push(`${entry.path}: requirements contain unknown keys`);
   }
   for (const profile of profiles) if (!manifest.entries.some(entry => entry?.profiles?.includes(profile))) errors.push(`required profile has no manifest tests: ${profile}`);
   return errors;

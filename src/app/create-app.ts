@@ -3,10 +3,6 @@ import { performance } from 'node:perf_hooks';
 import { connectToCdc } from '../infrastructure/socket/cdc-connector.js';
 import type { CdcConnectionConfig } from '../modules/cdc/contracts.js';
 import { TransformationRegistry } from '../modules/peer-messaging/transformation-registry.js';
-import { SqliteAaCatalogRepository } from '../modules/aa-catalog/sqlite-catalog.js';
-import { openPersistence } from '../infrastructure/database/persistence.js';
-import { SqliteSessionRepository } from '../modules/session/session.js';
-import { SqliteProcessUsageRepository } from '../modules/process-usage/process-usage.js';
 import { SendMessage } from '../modules/messaging/messaging.js';
 import { MessageRouter } from '../modules/messaging/message-router.js';
 import { RouteRegistry, defaultRoutes, type RouteRule } from '../modules/messaging/route-registry.js';
@@ -23,16 +19,13 @@ export const MAX_SHUTDOWN_TIMEOUT_MS = 120_000;
 
 export type ApplicationInstance = {
   httpServer: HttpServer; router: MessageRouter; routes: RouteRegistry; transformations: TransformationRegistry;
-  sender: SendMessage; sessions: SqliteSessionRepository | undefined; usage: SqliteProcessUsageRepository | undefined;
-  catalog: SqliteAaCatalogRepository | undefined; cdcConnector: ReturnType<typeof connectToCdc> | undefined;
+  sender: SendMessage; cdcConnector: ReturnType<typeof connectToCdc> | undefined;
   listen: (port: number, host?: string) => Promise<number>; close: () => Promise<void>;
 };
 
 export type ApplicationConfig = {
-  dbPath: string;
   corsOrigin: string;
   apiKey?: string;
-  enableSqlite?: boolean;
   enableTestPeers?: boolean;
   /** Total monotonic shutdown budget in milliseconds; default 15000, maximum 120000. */
   shutdownTimeoutMs?: number;
@@ -53,30 +46,22 @@ export class ApplicationShutdownTimeoutError extends Error {
   }
 }
 
-export function createApplication(config: ApplicationConfig & { enableSqlite?: true }): ApplicationInstance & { sessions: SqliteSessionRepository; usage: SqliteProcessUsageRepository; catalog: SqliteAaCatalogRepository };
-export function createApplication(config: ApplicationConfig & { enableSqlite: false }): ApplicationInstance;
 export function createApplication(config: ApplicationConfig): ApplicationInstance;
 export function createApplication(config: ApplicationConfig): ApplicationInstance {
   const shutdownTimeoutMs = config.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
   validateShutdownTimeout(shutdownTimeoutMs);
-  const sqliteEnabled = config.enableSqlite ?? true;
   const coordinator = new ApplicationCoordinator();
-  const persistence = openPersistence(config.dbPath, sqliteEnabled);
   let cleanupPromise: Promise<void> | undefined;
   let acquiredSockets: ReturnType<typeof attachSocketServer> | undefined;
   let acquiredCdc: ReturnType<typeof connectToCdc> | undefined;
 
   try {
-    const db = persistence.database;
     const routes = new RouteRegistry(config.routes ?? defaultRoutes());
     const transformations = new TransformationRegistry();
     const httpOutbound = new HttpOutboundAdapter(config.webhooks ?? {});
     let router: MessageRouter;
     const sender = new SendMessage({ publish: message => router.publish(message) });
-    const sessions = db ? new SqliteSessionRepository(db) : undefined;
-    const usage = db ? new SqliteProcessUsageRepository(db) : undefined;
-    const catalog = db ? new SqliteAaCatalogRepository(db) : undefined;
-    const httpServer = createServer(createHttpApp({ sessions, usage, catalog, sqliteEnabled, sender,
+    const httpServer = createServer(createHttpApp({ sender,
       apiKey: config.apiKey, admission: coordinator }));
     const sockets = attachSocketServer(httpServer, {
       sender, corsOrigin: config.corsOrigin, apiKey: config.apiKey,
@@ -98,7 +83,7 @@ export function createApplication(config: ApplicationConfig): ApplicationInstanc
     let closePromise: Promise<void> | undefined;
 
     const app: ApplicationInstance = {
-      httpServer, router, routes, transformations, sender, sessions, usage, catalog, cdcConnector,
+      httpServer, router, routes, transformations, sender, cdcConnector,
       listen(port: number, host?: string): Promise<number> {
         if (!Number.isInteger(port) || port < 0 || port > 65535)
           return Promise.reject(new RangeError('Port must be an integer from 0 to 65535'));
@@ -182,7 +167,6 @@ export function createApplication(config: ApplicationConfig): ApplicationInstanc
         if (httpServer.listening) {
           try { await closeHttpServer(httpServer); } catch (error) { errors.push(error); }
         }
-        try { persistence.close(); } catch (error) { errors.push(error); }
         if (errors.length) throw new AggregateError(errors, 'Application resource cleanup failed');
       })();
       return cleanupPromise;
@@ -197,9 +181,6 @@ export function createApplication(config: ApplicationConfig): ApplicationInstanc
       void acquiredSockets.close().catch(cleanupError => {
         console.error('[AS] ASYNC CONSTRUCTION CLEANUP FAILED', cleanupError instanceof Error ? cleanupError.message : 'unknown');
       });
-    }
-    try { persistence.close(); } catch (cleanupError) {
-      throw combineLifecycleErrors(error, [cleanupError], 'Application construction and cleanup failed');
     }
     throw error;
   }

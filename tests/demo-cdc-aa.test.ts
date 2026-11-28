@@ -11,7 +11,7 @@ let cdc: Awaited<ReturnType<typeof createMockCdc>>;
 let base: string;
 before(async () => {
   cdc = await createMockCdc();
-  app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true, cdc: { url: cdc.url, vmInfo: { udid: 'test-vm', sdk: '', model: '', abi: '', forSearch: false, platforms: [] } } });
+  app = createApplication({ corsOrigin: '*', enableTestPeers: true, cdc: { url: cdc.url, vmInfo: { udid: 'test-vm', sdk: '', model: '', abi: '', forSearch: false, platforms: [] } } });
   registerCdcToAaDemo(app.transformations);
   base = `http://127.0.0.1:${await app.listen(0)}`;
   await cdc.waitForArrival();

@@ -361,7 +361,7 @@ test('partial application startup failure releases the store that started succes
   const staleHandle = await open(staleLock, 'wx', 0o600);
   await staleHandle.writeFile(JSON.stringify({ pid: -1, startedAt: 0 }));
   await staleHandle.close();
-  const app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true });
+  const app = createApplication({ corsOrigin: '*', enableTestPeers: true });
   try {
     let startupError: unknown;
     try { await app.listen(0); }

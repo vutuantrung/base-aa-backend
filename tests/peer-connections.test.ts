@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { io } from 'socket.io-client';
 import { createApplication } from '../src/app/create-app.js';
 
-const app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true, apiKey: 'dev-key' });
+const app = createApplication({ corsOrigin: '*', enableTestPeers: true, apiKey: 'dev-key' });
 let base: string;
 before(async () => { base = `http://127.0.0.1:${await app.listen(0)}`; });
 after(async () => { await app.close(); });

@@ -19,7 +19,7 @@ test('lifecycle HOST binds the shared HTTP and Socket.IO server to loopback and 
 });
 
 test('omitting HOST preserves application.listen(port) and previous wildcard binding behavior', async () => {
-  const application = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableSqlite: false });
+  const application = createApplication({ corsOrigin: '*' });
   try {
     await application.listen(0);
     const address = application.httpServer.address();

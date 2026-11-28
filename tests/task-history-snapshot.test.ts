@@ -22,7 +22,7 @@ test('persisted tasks appear in Aa snapshot after Aa connects late', async () =>
     await store.save(task);
     assert.deepEqual(await store.listRecent(), [task]);
 
-    app = createApplication({ dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true });
+    app = createApplication({ corsOrigin: '*', enableTestPeers: true });
     const port = await app.listen(0);
     const aa = io(`http://127.0.0.1:${port}/peers`, {
       transports: ['websocket'], reconnection: false, auth: { peerId: 'aa' }

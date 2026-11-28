@@ -22,12 +22,10 @@ if (profile === 'fast') {
   run('fast backend selection', node, ['--import', 'tsx', '--test', '--test-concurrency=1', ...backend]);
 } else if (profile === 'integration') {
   if (process.version !== 'v22.23.5') throw new Error(`Integration baseline requires Node v22.23.5; found ${process.version}. Use an explicitly labeled exploratory run to assess another Node version.`);
-  run('Node/native SQLite preflight', node, ['scripts/sqlite-preflight.mjs']);
   run('integration backend selection', node, ['--import', 'tsx', '--test', '--test-concurrency=1', ...backend]);
   run('playground selection', npm, ['--prefix', 'testing', 'run', 'test:playground']);
 } else {
   if (process.version !== 'v22.23.5') throw new Error(`Full baseline requires Node v22.23.5; found ${process.version}. Use an explicitly labeled exploratory run to assess another Node version.`);
-  run('Node/native SQLite preflight', node, ['scripts/sqlite-preflight.mjs']);
   run('architecture', npm, ['run', 'check:architecture']);
   run('typecheck', npm, ['run', 'typecheck']);
   run('build', npm, ['run', 'build']);

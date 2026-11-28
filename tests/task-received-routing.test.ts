@@ -31,7 +31,7 @@ before(async () => {
   process.env.AS_TASK_STORE_DIR = directory;
   cdc = await createMockCdc();
   app = createApplication({
-    dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true,
+     corsOrigin: '*', enableTestPeers: true,
     cdc: { url: cdc.url, vmInfo: {
       udid: 'task-test-vm', sdk: '', model: '', abi: '',
       forSearch: false, platforms: []

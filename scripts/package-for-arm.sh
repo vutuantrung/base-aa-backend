@@ -114,21 +114,9 @@ mkdir -p "$AS_DIR/dist"
 cp -r "$STAGING/build/src" "$AS_DIR/dist/"
 cp "$ROOT/package.json" "$AS_DIR/"
 
-# ARM Supervisor installs this package with npm ci. Remove the optional native
-# SQLite addon from the deployment manifest and regenerate its matching lockfile.
-(
-    cd "$AS_DIR"
-    npm pkg delete optionalDependencies.better-sqlite3
-)
-
 if [[ -f "$ROOT/package-lock.json" ]]; then
     cp "$ROOT/package-lock.json" "$AS_DIR/"
 fi
-
-(
-    cd "$AS_DIR"
-    npm install --package-lock-only --ignore-scripts
-)
 
 create_manifest "$AS_DIR" "as" "dist/src/main.js"
 create_zip "$AS_DIR" "as"

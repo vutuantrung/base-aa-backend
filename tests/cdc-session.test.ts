@@ -8,7 +8,7 @@ let app: ReturnType<typeof createApplication>;
 before(async () => {
   cdc = await createMockCdc();
   app = createApplication({
-    dbPath: ':memory:', corsOrigin: '*', enableTestPeers: true,
+     corsOrigin: '*', enableTestPeers: true,
     cdc: { url: cdc.url, path: '/ws',
       vmInfo: { udid: 'test-vm', sdk: '33', model: 'Pixel', abi: 'arm64-v8a', forSearch: true, platforms: ['facebook'] } }
   });

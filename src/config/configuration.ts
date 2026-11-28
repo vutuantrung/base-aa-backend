@@ -7,10 +7,8 @@ export type ResolvedConfiguration = {
   port: number;
   host: string | undefined;
   application: {
-    dbPath: string;
     corsOrigin: string;
     apiKey: string | undefined;
-    enableSqlite: boolean;
     enableTestPeers: boolean;
     cdc: Omit<CdcConnectionConfig, 'apiKey'> | undefined;
     shutdownTimeoutMs: number;
@@ -40,8 +38,6 @@ export function resolveConfiguration(environment: Environment): ResolvedConfigur
     host,
     enableTestPeers,
     application: {
-      dbPath: environment.DB_PATH ?? './data/app.db',
-      enableSqlite: environment.ENABLE_SQLITE === '1',
       corsOrigin: environment.SOCKET_CORS_ORIGIN ?? 'http://localhost:5173',
       apiKey: environment.API_KEY,
       enableTestPeers,
