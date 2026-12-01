@@ -3,7 +3,7 @@ import { TaskWorkflow } from '../../modules/task-workflow/task-workflow.js';
 import { JsonResourceSelectionStore } from '../../modules/resource-selection/resource-selection-store.js';
 import { ResourceSelectionWorkflow } from '../../modules/resource-selection/resource-selection-workflow.js';
 import type { Server } from 'socket.io';
-import type { PeerId, PeerMessageAck } from '../../modules/peer-messaging/contracts.js';
+import type { PeerApiKeys, PeerGatewayAdmission, PeerId, PeerMessageAck } from '../../modules/peer-messaging/contracts.js';
 import { PeerMessageService, processPeerMessageForAck } from '../../modules/peer-messaging/peer-message-service.js';
 import { PeerDestinationPolicy, type CdcPeerTransport } from '../../modules/peer-messaging/peer-destination-policy.js';
 import type { TransformationRegistry } from '../../modules/peer-messaging/transformation-registry.js';
@@ -82,10 +82,12 @@ function getRawPayloadType(value: unknown): unknown {
  */
 export function attachPeerGateway(
   io: Server, apiKey: string | undefined, transformations: TransformationRegistry,
-  reliabilityPolicy?: ReliabilityRunnerPolicy, coordinator?: ApplicationAdmission
+  reliabilityPolicy?: ReliabilityRunnerPolicy, coordinator?: ApplicationAdmission, peerApiKeys?: PeerApiKeys,
+  peerAdmission?: PeerGatewayAdmission
 ) {
   const directory = new PeerDirectory();
-  const connections = createSocketPeerGateway(io, apiKey, directory, () => coordinator?.isAccepting() ?? true);
+  const connections = createSocketPeerGateway(io, apiKey, directory,
+    () => coordinator?.isAccepting() ?? true, peerApiKeys, peerAdmission);
   const destinationPolicy = new PeerDestinationPolicy(directory, new SocketPeerMessageDelivery(connections));
   // P03 states one capacity bound without defining its scope across the two
   // independently retained workflow directories. Split it evenly so the

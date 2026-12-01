@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DuplicatePeerIdentityError, PeerDirectory } from '../src/modules/peer-messaging/peer-directory.js';
+import { incomingPeerMessageSchema } from '../src/modules/peer-messaging/contracts.js';
+
+test('peer message schema accepts BCA as source and destination with the existing envelope', () => {
+  const base = {
+    version: '1.0', kind: 'event',
+    payload: { type: 'browser.task', version: '1.0', data: {} }
+  };
+  assert.equal(incomingPeerMessageSchema.parse({ ...base, from: 'bca', to: 'aa' }).from, 'bca');
+  assert.equal(incomingPeerMessageSchema.parse({ ...base, from: 'aa', to: 'bca' }).to, 'bca');
+});
 
 test('directory registers multiple EServer instances and keeps the default identity', () => {
   const directory = new PeerDirectory();
@@ -52,4 +62,17 @@ test('directory enforces single-peer registration and removal without Socket.IO 
   assert.equal(second.lookup('spa'), undefined);
   assert.equal(first.remove(identity), true);
   assert.equal(first.lookup('aa'), undefined);
+});
+
+test('directory registers BCA as a single-instance peer with owned removal and reconnect', () => {
+  const directory = new PeerDirectory();
+  const identity = directory.register('bca', 'bca-connection');
+  assert.equal(directory.lookup('bca'), identity);
+  assert.equal(directory.lookupConnection('bca-connection'), identity);
+  assert.throws(() => directory.register('bca', 'duplicate-bca'), DuplicatePeerIdentityError);
+  assert.equal(directory.remove({ ...identity, connectionId: 'other-connection' }), false);
+  assert.equal(directory.lookup('bca'), identity);
+  assert.equal(directory.remove(identity), true);
+  assert.equal(directory.lookup('bca'), undefined);
+  assert.equal(directory.register('bca', 'reconnected-bca').connectionId, 'reconnected-bca');
 });

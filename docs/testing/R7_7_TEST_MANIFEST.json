@@ -245,6 +245,27 @@
       ]
     },
     {
+      "path": "tests/bca-production-admission.test.ts",
+      "runner": "backend-node-test",
+      "responsibilityIds": [
+        "M02",
+        "M05",
+        "M06",
+        "M10"
+      ],
+      "businessFlows": [],
+      "layer": "integration",
+      "requirements": {
+        "listener": true,
+        "filesystem": true,
+        "process": false,
+        "timeSensitive": true
+      },
+      "profiles": [
+        "full"
+      ]
+    },
+    {
       "path": "tests/architecture-check.test.ts",
       "runner": "backend-node-test",
       "responsibilityIds": [

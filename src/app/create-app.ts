@@ -13,6 +13,8 @@ import { SocketOutboundAdapter } from '../infrastructure/socket/socket-outbound-
 import type { Server as HttpServer } from 'node:http';
 import type { ReliabilityRunnerPolicy } from '../shared/persistence/reliable-outbox-runner.js';
 import { ApplicationCoordinator, MonotonicDeadline } from './application-coordinator.js';
+import type { PeerApiKeys, ProductionPeerId } from '../modules/peer-messaging/contracts.js';
+import { validatePeerApiKeys, validateProductionPeerConfiguration } from '../config/configuration.js';
 
 export const DEFAULT_SHUTDOWN_TIMEOUT_MS = 15_000;
 export const MAX_SHUTDOWN_TIMEOUT_MS = 120_000;
@@ -26,7 +28,10 @@ export type ApplicationInstance = {
 export type ApplicationConfig = {
   corsOrigin: string;
   apiKey?: string;
+  peerApiKeys?: PeerApiKeys;
   enableTestPeers?: boolean;
+  enableProductionPeers?: boolean;
+  productionPeers?: readonly ProductionPeerId[];
   /** Total monotonic shutdown budget in milliseconds; default 15000, maximum 120000. */
   shutdownTimeoutMs?: number;
   /** Optional outbound Socket.IO connection using the Cdc /ws session protocol. */
@@ -48,6 +53,8 @@ export class ApplicationShutdownTimeoutError extends Error {
 
 export function createApplication(config: ApplicationConfig): ApplicationInstance;
 export function createApplication(config: ApplicationConfig): ApplicationInstance {
+  validatePeerApiKeys(config.apiKey, config.peerApiKeys);
+  validateProductionPeerConfiguration(config.enableProductionPeers, config.productionPeers, config.peerApiKeys);
   const shutdownTimeoutMs = config.shutdownTimeoutMs ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
   validateShutdownTimeout(shutdownTimeoutMs);
   const coordinator = new ApplicationCoordinator();
@@ -65,7 +72,9 @@ export function createApplication(config: ApplicationConfig): ApplicationInstanc
       apiKey: config.apiKey, admission: coordinator }));
     const sockets = attachSocketServer(httpServer, {
       sender, corsOrigin: config.corsOrigin, apiKey: config.apiKey,
+      peerApiKeys: config.peerApiKeys,
       enableTestPeers: config.enableTestPeers, transformations,
+      enableProductionPeers: config.enableProductionPeers, productionPeers: config.productionPeers,
       reliabilityPolicy: config.reliabilityPolicy, admission: coordinator
     });
     acquiredSockets = sockets;

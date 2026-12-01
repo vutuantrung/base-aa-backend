@@ -6,6 +6,53 @@
 **Source checkpoint:** `72b31e54e266743fbfd18b6169e4a85c843ddeb7` (R7.10 closure)  
 **Purpose:** Reference inventory for integrating peers, documenting protocol ownership, and assessing future feature impact. This document is not evidence of production deployment or live connections.
 
+## Current AS-BCA-PI overlay (verified feature closure)
+
+This overlay records the current AS peer contract; the source checkpoint below remains historical provenance. BCA is an inbound peer on the existing AS `/peers` namespace. It uses logical identity `bca` and has at most one active connection per AS instance. Admission requires `ENABLE_PRODUCTION_PEERS=1`, `bca` in `PRODUCTION_PEERS`, and an exact `PEER_API_KEY_BCA` match. `ENABLE_TEST_PEERS` never admits BCA. No new namespace, Socket.IO event, envelope version or BCA business handler is introduced.
+
+The supported production allowlist is a comma-separated subset of `bca`, `eserver`, `spa`, `aa`; each listed identity requires its own distinct peer credential. If production mode is disabled, the allowlist does not admit peers. In mixed mode, a production-listed identity always uses its specific credential even if it is also eligible under legacy test mode. The existing peer gateway/workflow composition is reused.
+
+Minimal BCA handshake:
+
+```ts
+io(`${AS_URL}/peers`, {
+  auth: { peerId: 'bca', token: BCA_PEER_API_KEY },
+  transports: ['websocket']
+});
+```
+
+Generic message example, using the unchanged v1.0 envelope and `peer:message` event:
+
+```json
+{
+  "version": "1.0",
+  "kind": "request",
+  "from": "bca",
+  "to": "aa",
+  "channel": "worker",
+  "event": "message",
+  "correlationId": "request-001",
+  "payload": { "type": "browser.task.request", "version": "1.0", "data": {} }
+}
+```
+
+`from` must match the authenticated connection. The strict envelope rejects client-supplied `sourceInstanceId`; AS assigns that field only from authenticated EServer instance identity. `toInstanceId` remains EServer-only. Generic routing keeps the existing `peer:message` ACK, 5,000 ms destination ACK timeout and error codes. That ACK is delivery acknowledgement, not browser-task completion.
+
+Production-only CLI configuration may create the existing outbound CDC connector only when a valid `CDC_URL` is explicitly supplied. It does not enable `ENABLE_TEST_PEERS` or demo transformations. Activating the shared peer gateway also composes the existing task/resource-selection workflows and their JSON stores, outbox recovery and writer locks. This is an accepted side effect; no BCA-specific durable state is added.
+
+Example production configuration (use distinct deployment-managed secrets):
+
+```dotenv
+ENABLE_PRODUCTION_PEERS=1
+PRODUCTION_PEERS=bca,eserver
+PEER_API_KEY_BCA=<unique-bca-secret>
+PEER_API_KEY_ESERVER=<unique-eserver-secret>
+# Optional legacy authentication; cannot override a configured peer key.
+API_KEY=<legacy-shared-secret>
+```
+
+The operator confirms the latest `npm run test:full` completed successfully, including backend and playground tests; architecture verification is also reported PASS. The Full profile includes `tests/bca-production-admission.test.ts`, which covers BCA connection/admission, duplicate/reconnect behavior, bidirectional generic messages, sender/source metadata, ACK/error cases and shutdown. DEF-01/02 corrections are verified. DEF-03 remains a historical intermittent F09 failure with isolated 2/2 and repeated stability PASS; its root cause is unknown. See the [W04 report](../../reports/AS_BCA_PI_W04_VERIFICATION_REPORT.md), [W04.R recovery report](../../reports/AS_BCA_PI_W04_R_VERIFICATION_RECOVERY_REPORT.md), and [feature closure report](../../reports/AS_BCA_PI_FEATURE_CLOSURE_REPORT.md). AS-side capability is verified; external BCA client compatibility and browser business-flow integration are not claimed. Legacy shared-key identity limitations, EServer instance identity limits, CDC endpoint trust and AS-to-BCA transport trust remain.
+
 > **Scope.** Two *primary integration Socket.IO hosts* are considered: CDC and AS. EServer/SPA playground processes also create local diagnostic Socket.IO servers, but those are not part of the two-host integration topology. `path`, `namespace`, Socket.IO `event`, and `payload.type` are separate concepts.
 
 ## 1. Integration topology
@@ -21,9 +68,10 @@ flowchart TB
     WO["Namespace: /worker"]
   end
   AC["AS Socket.IO client"] <-->|"AS initiates connection"| PN
-  E["EServer instance(s)"] <--> PE
+    E["EServer instance(s)"] <--> PE
   S["SPA"] <--> PE
   UI["AA"] <--> PE
+    B["BCA (production allowlist)"] <--> PE
   SC["Generic session client(s)"] <--> SE
   WC["Generic worker client(s)"] <--> WO
 ```
@@ -31,7 +79,7 @@ flowchart TB
 | Host | Local development URL | Engine.IO path | Namespace | Connection initiator / consumer |
 |---|---|---|---|---|
 | CDC | `http://127.0.0.1:3001` | `/ws` | `/` | AS initiates an outbound client connection |
-| AS | `http://127.0.0.1:3000` | `/socket.io` (Socket.IO default) | `/peers` | EServer, SPA, AA connect inbound; enabled by peer feature gate |
+| AS | `http://127.0.0.1:3000` | `/socket.io` (Socket.IO default) | `/peers` | EServer, SPA, AA connect inbound under legacy mode; BCA connects only through production admission |
 | AS | `http://127.0.0.1:3000` | `/socket.io` | `/session` | Generic session clients |
 | AS | `http://127.0.0.1:3000` | `/socket.io` | `/worker` | Generic worker clients |
 
@@ -105,7 +153,7 @@ On reconnect AS sends `{ "session_id": "session-001" }`. The session ID is not p
 
 ### 3.1 Namespace `/peers`
 
-Peer admission expects Socket.IO `handshake.auth.peerId` of `eserver`, `spa`, or `aa`, optional `instanceId`, and optional `token` when `API_KEY` is configured. CDC does **not** connect to this namespace: AS connects outward to CDC.
+Peer admission uses Socket.IO `handshake.auth.peerId`, optional `instanceId`, and a token when applicable. Legacy identities are `eserver`, `spa`, and `aa`; BCA is available only through the production admission contract in the overlay above. CDC does **not** connect to this namespace: AS connects outward to CDC.
 
 | Event | Sender → receiver | Purpose | ACK / notes |
 |---|---|---|---|
@@ -153,8 +201,8 @@ Example of a valid inbound request:
 ```
 
 - `kind` is `request`, `response`, or `event`.
-- `from` must match the authenticated connection. For inbound `/peers`, accepted identities are EServer, SPA, and AA; the CDC example above is sent on the **CDC host connection**, not `/peers`.
-- `to` supports `as`, `cdc`, `eserver`, `spa`, `aa` subject to destination rules.
+- `from` must match the authenticated connection. For inbound `/peers`, legacy identities are EServer, SPA, and AA; BCA requires production admission. The CDC example above is sent on the **CDC host connection**, not `/peers`.
+- `to` supports `as`, `cdc`, `eserver`, `spa`, `aa`, and `bca` subject to destination rules.
 - `toInstanceId` is supported for EServer only; omitted EServer target requires an unambiguous instance.
 - `payload.type` is a business discriminator *inside* the single `peer:message` Socket.IO event; it is not itself a Socket.IO event name.
 - AS can assign `id` and `timestamp` and add `processing` and authenticated `sourceInstanceId` metadata to forwarded envelopes.
@@ -248,8 +296,8 @@ ACK callbacks are **not** separate named Socket.IO events. The acknowledgment is
 
 ## 6. Implementation and operational notes
 
-1. **Feature gate:** At CLI level, `ENABLE_TEST_PEERS=1` enables the peer gateway and eligible CDC composition. Feature-mode contracts have additional top-level/nested behavior for direct application factory calls; preserve R7.10 semantics.
-2. **Authentication:** `API_KEY` is optional in development; when set, AS requires an appropriate Socket.IO `auth.token`. CDC playground additionally validates incoming `peerId=as` and token if configured. The `/peers` namespace validates `peerId` and optional `instanceId`.
+1. **Feature gate:** `ENABLE_TEST_PEERS=1` enables legacy peers. `ENABLE_PRODUCTION_PEERS=1` plus `PRODUCTION_PEERS` enables the explicitly listed production identities independently. Feature-mode contracts retain independent top-level demo and nested gateway behavior.
+2. **Authentication:** Peer-specific `PEER_API_KEY_BCA`, `PEER_API_KEY_ESERVER`, `PEER_API_KEY_SPA`, or `PEER_API_KEY_AA` takes precedence for its identity and cannot fall back to `API_KEY`. Without a peer-specific key, legacy `API_KEY` behavior remains. CDC playground authentication and the separate CDC outbound transport contract are unchanged.
 3. **EServer instances:** Multiple EServers may connect using distinct `instanceId`. SPA/AA follow single logical peer identity behavior in the current directory.
 4. **Reliability split:** Generic routing and periodic playground streams are best-effort. F08/F09/M13 have canonical receipts and conservative outbox handling. Uncertain post-send delivery is **not auto-replayed** without a receiver deduplication guarantee.
 5. **Observability:** `peer:status` reflects transport presence; periodic `eserver.scheduled-update`/`eserver.vm-info` are different business messages.

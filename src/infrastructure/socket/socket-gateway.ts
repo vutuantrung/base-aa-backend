@@ -7,6 +7,7 @@ import { CHANNELS, type Channel, type MessageEnvelope } from '../../shared/contr
 import type { MessageSender } from '../../modules/messaging/messaging.js';
 import type { ReliabilityRunnerPolicy } from '../../shared/persistence/reliable-outbox-runner.js';
 import type { ApplicationAdmission } from '../../shared/contracts/application-admission.js';
+import type { PeerApiKeys, PeerGatewayAdmission, ProductionPeerId } from '../../modules/peer-messaging/contracts.js';
 
 const inboundMessage = z.object({ event: z.string().min(1).max(100), payload: z.unknown(), correlationId: z.string().max(200).optional() });
 type Ack = (result: { ok: true; data: MessageEnvelope } | { ok: false; error: string }) => void;
@@ -17,16 +18,23 @@ export interface SocketMessageHub {
 
 /** M05 owns the Socket.IO server, namespaces, authentication and socket lifecycle. */
 export function createSocketGateway(http: HttpServer, deps: {
-  sender: MessageSender; corsOrigin: string; apiKey?: string; enableTestPeers?: boolean;
+  sender: MessageSender; corsOrigin: string; apiKey?: string; peerApiKeys?: PeerApiKeys; enableTestPeers?: boolean;
+  enableProductionPeers?: boolean; productionPeers?: readonly ProductionPeerId[];
   transformations?: TransformationRegistry; reliabilityPolicy?: ReliabilityRunnerPolicy
   admission?: ApplicationAdmission
 }) {
   const io = new Server(http, { cors: { origin: deps.corsOrigin }, maxHttpBufferSize: 1_000_000 });
   try {
   let peerGateway: ReturnType<typeof attachPeerGateway> | undefined;
-  if (deps.enableTestPeers) {
+  if (deps.enableTestPeers || deps.enableProductionPeers) {
     if (!deps.transformations) throw new Error('Peer transformations registry is required');
-    peerGateway = attachPeerGateway(io, deps.apiKey, deps.transformations, deps.reliabilityPolicy, deps.admission);
+    const peerAdmission: PeerGatewayAdmission = {
+      enableTestPeers: deps.enableTestPeers === true,
+      enableProductionPeers: deps.enableProductionPeers === true,
+      productionPeers: deps.productionPeers ?? []
+    };
+    peerGateway = attachPeerGateway(io, deps.apiKey, deps.transformations, deps.reliabilityPolicy,
+      deps.admission, deps.peerApiKeys, peerAdmission);
   }
   for (const channel of CHANNELS) {
     const namespace = io.of(`/${channel}`);

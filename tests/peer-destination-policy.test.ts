@@ -7,9 +7,29 @@ import type { PeerDirectoryCapabilities } from '../src/modules/peer-messaging/pe
 import { PeerDirectory, type PeerIdentity } from '../src/modules/peer-messaging/peer-directory.js';
 import type { PeerMessage } from '../src/modules/peer-messaging/contracts.js';
 
-const message = (to: 'eserver' | 'spa' | 'aa' | 'cdc' | 'as', extras: object = {}) => ({
+const message = (to: 'eserver' | 'spa' | 'aa' | 'bca' | 'cdc' | 'as', extras: object = {}) => ({
   version: '1.0', kind: 'event', from: 'aa', to,
   payload: { type: 'test.message', version: '1.0', data: { value: true } }, ...extras
+});
+
+test('generic destination policy routes to a registered BCA and rejects instance targeting', async () => {
+  const directory = new PeerDirectory();
+  const bca = directory.register('bca', 'bca-1');
+  const { policy, delivered } = setup([bca]);
+  const service = new PeerMessageService(new TransformationRegistry(), policy);
+  await service.process(message('bca'), 'aa');
+  assert.deepEqual(delivered.map(item => [item.peerId, item.connectionId]), [['bca', 'bca-1']]);
+  await assert.rejects(service.process(message('bca', { toInstanceId: 'bca-instance' }), 'aa'),
+    (error: unknown) => error instanceof PeerMessageError && error.code === 'INVALID_MESSAGE');
+});
+
+test('generic BCA-originated messages use the existing destination routing capability', async () => {
+  const bca: PeerIdentity = { peerId: 'bca', connectionId: 'bca-1' };
+  const aa: PeerIdentity = { peerId: 'aa', connectionId: 'aa-1' };
+  const { policy, delivered } = setup([bca, aa]);
+  const service = new PeerMessageService(new TransformationRegistry(), policy);
+  await service.process(message('aa', { from: 'bca' }), 'bca');
+  assert.deepEqual(delivered.map(item => [item.peerId, item.connectionId]), [['aa', 'aa-1']]);
 });
 
 function setup(instances: PeerIdentity[] = []) {

@@ -5,6 +5,7 @@ import type { ApplicationConfig } from '../src/app/create-app.js';
 import type { CdcConnectionConfig as LegacyCdcConnectionConfig, VmInfo as LegacyVmInfo } from '../src/infrastructure/socket/cdc-connector.js';
 import type { CdcConnectionConfig, VmInfo } from '../src/modules/cdc/contracts.js';
 import type { CdcProtocolConfig } from '../src/modules/cdc/cdc-protocol.js';
+import { createApplication } from '../src/app/create-app.js';
 
 const defaultVmInfo: VmInfo = {
   udid: 'as-demo-vm', sdk: '', model: '', abi: '', forSearch: false, platforms: []
@@ -68,6 +69,112 @@ test('configuration centralizes feature flags and preserves environment override
   assert.deepEqual(configuration.application.cdc, {
     url: 'http://cdc', path: '/socket', vmInfo: fullVmInfo
   });
+});
+
+test('peer-specific credentials resolve exactly without enabling legacy peers or CDC', () => {
+  const configuration = resolveConfiguration({
+    PEER_API_KEY_BCA: ' bca-secret ', PEER_API_KEY_ESERVER: 'eserver-secret',
+    PEER_API_KEY_SPA: 'spa-secret', PEER_API_KEY_AA: 'aa-secret'
+  });
+  assert.deepEqual(configuration.application.peerApiKeys, {
+    bca: ' bca-secret ', eserver: 'eserver-secret', spa: 'spa-secret', aa: 'aa-secret'
+  });
+  assert.equal(configuration.application.enableTestPeers, false);
+  assert.equal(configuration.application.cdc, undefined);
+  assert.equal(resolveConfiguration({}).application.peerApiKeys, undefined);
+});
+
+test('peer-specific credentials reject empty, duplicate and shared-key values without exposing secrets', () => {
+  for (const value of ['', ' ', '\t\n']) {
+    assert.throws(() => resolveConfiguration({ PEER_API_KEY_BCA: value }), /Invalid PEER_API_KEY_BCA: must not be empty/);
+  }
+  for (const [first, second] of [
+    ['BCA', 'ESERVER'], ['BCA', 'SPA'], ['BCA', 'AA'],
+    ['ESERVER', 'SPA'], ['ESERVER', 'AA'], ['SPA', 'AA']
+  ]) {
+    const value = 'same-secret-value';
+    assert.throws(() => resolveConfiguration({
+      [`PEER_API_KEY_${first}`]: value, [`PEER_API_KEY_${second}`]: value
+    }), error => error instanceof Error && !error.message.includes(value));
+  }
+  const sharedSecret = 'shared-secret-value';
+  assert.throws(() => resolveConfiguration({ API_KEY: sharedSecret, PEER_API_KEY_AA: sharedSecret }),
+    error => error instanceof Error && !error.message.includes(sharedSecret));
+});
+
+test('programmatic application configuration validates peer-specific credentials', () => {
+  for (const peerApiKeys of [
+    { bca: '' }, { spa: '   ' }, { bca: 'duplicate', aa: 'duplicate' }
+  ]) {
+    assert.throws(() => createApplication({ corsOrigin: '*', peerApiKeys }));
+  }
+  assert.throws(() => createApplication({ corsOrigin: '*', apiKey: 'same', peerApiKeys: { aa: 'same' } }));
+});
+
+test('production admission defaults off and accepts only the exact activation value', () => {
+  assert.equal(resolveConfiguration({}).application.enableProductionPeers, false);
+  for (const value of ['true', '0', ' 1', '1 ', 'TRUE']) {
+    assert.equal(resolveConfiguration({ ENABLE_PRODUCTION_PEERS: value }).application.enableProductionPeers, false);
+  }
+  assert.equal(resolveConfiguration({ ENABLE_PRODUCTION_PEERS: '1', PRODUCTION_PEERS: 'bca',
+    PEER_API_KEY_BCA: 'bca-secret' }).application.enableProductionPeers, true);
+});
+
+test('production allowlist validates supported identities, duplicates and required credentials', () => {
+  const configuration = resolveConfiguration({
+    ENABLE_PRODUCTION_PEERS: '1', PRODUCTION_PEERS: 'bca, eserver, spa, aa',
+    PEER_API_KEY_BCA: 'bca-key', PEER_API_KEY_ESERVER: 'eserver-key',
+    PEER_API_KEY_SPA: 'spa-key', PEER_API_KEY_AA: 'aa-key'
+  });
+  assert.deepEqual(configuration.application.productionPeers, ['bca', 'eserver', 'spa', 'aa']);
+  for (const PRODUCTION_PEERS of ['', ' ', 'bca,', ',bca', 'bca,,aa', 'bca,bca', 'as', 'cdc', 'BCA', 'worker']) {
+    assert.throws(() => resolveConfiguration({ ENABLE_PRODUCTION_PEERS: '1', PRODUCTION_PEERS }),
+      error => error instanceof Error && !error.message.includes('secret'));
+  }
+  assert.throws(() => resolveConfiguration({ ENABLE_PRODUCTION_PEERS: '1' }), /non-empty PRODUCTION_PEERS/);
+  assert.throws(() => resolveConfiguration({ ENABLE_PRODUCTION_PEERS: '1', PRODUCTION_PEERS: 'bca' }),
+    /PEER_API_KEY_BCA is required/);
+  assert.throws(() => resolveConfiguration({ PRODUCTION_PEERS: 'aa' }), /PEER_API_KEY_AA is required/);
+});
+
+test('programmatic production configuration validates allowlist and credentials', () => {
+  const invalidConfigurations: ApplicationConfig[] = [
+    { corsOrigin: '*', enableProductionPeers: true },
+    { corsOrigin: '*', enableProductionPeers: true, productionPeers: [] },
+    { corsOrigin: '*', enableProductionPeers: true, productionPeers: ['bca'] },
+    { corsOrigin: '*', productionPeers: ['bca', 'bca'], peerApiKeys: { bca: 'bca-key' } },
+    { corsOrigin: '*', productionPeers: ['aa'], peerApiKeys: { aa: '   ' } }
+  ];
+  for (const config of invalidConfigurations) {
+    assert.throws(() => createApplication(config));
+  }
+});
+
+test('production-only CDC configuration requires an explicit valid URL', () => {
+  const withoutUrl = resolveConfiguration({ ENABLE_PRODUCTION_PEERS: '1', PRODUCTION_PEERS: 'bca',
+    PEER_API_KEY_BCA: 'bca-key' });
+  assert.equal(withoutUrl.application.cdc, undefined);
+  const withUrl = resolveConfiguration({ ENABLE_PRODUCTION_PEERS: '1', PRODUCTION_PEERS: 'bca',
+    PEER_API_KEY_BCA: 'bca-key', CDC_URL: 'https://cdc.example' });
+  assert.deepEqual(withUrl.application.cdc, { url: 'https://cdc.example', path: '/ws', vmInfo: defaultVmInfo });
+  assert.throws(() => resolveConfiguration({ ENABLE_PRODUCTION_PEERS: '1', PRODUCTION_PEERS: 'bca',
+    PEER_API_KEY_BCA: 'bca-key', CDC_URL: 'not a URL' }), /Invalid CDC_URL/);
+});
+
+test('production-only application activates the shared gateway without demo registration', async () => {
+  const production = createApplication({ corsOrigin: '*', enableTestPeers: false,
+    enableProductionPeers: true, productionPeers: ['bca'], peerApiKeys: { bca: 'bca-key' }, cdc: defaultCdcConfig });
+  const disabled = createApplication({ corsOrigin: '*', enableTestPeers: false, cdc: defaultCdcConfig });
+  try {
+    assert.ok(production.cdcConnector);
+    assert.equal(disabled.cdcConnector, undefined);
+    assert.deepEqual(production.transformations.resolve({
+      id: 'production-mode-probe', timestamp: 0, version: '1.0', kind: 'event', from: 'cdc', to: 'aa',
+      channel: 'worker', event: 'message', payload: { type: 'demo.modified-param', version: '1.0', data: {} }
+    }), []);
+  } finally {
+    await Promise.all([production.close(), disabled.close()]);
+  }
 });
 
 test('configuration rejects ports outside safe integer range 0 through 65535', () => {

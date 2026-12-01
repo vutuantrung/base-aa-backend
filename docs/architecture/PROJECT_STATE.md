@@ -1,5 +1,7 @@
 # AS — Current checkpoint
 
+- **AS-BCA-PI W01–W04.R — VERIFIED, FEATURE COMPLETE:** At `main` baseline `7415f91f750397cf0b1820c161b24144a2e1bb34`, BCA uses the shared `/peers` gateway with production-only admission and peer-specific authentication. The operator confirms successful `npm run test:full` completion, including backend and playground tests, and reports architecture PASS. DEF-01/02 are corrected and verified; DEF-03 is a historical intermittent F09 result with isolated/repeated stability PASS and unknown root cause. D10-G01 remains partially addressed; D10-G02 AS capability is verified, with external BCA integration pending. Git finalization remains unperformed. See [feature checkpoint](../features/AS_BCA_PEER_INTEGRATION.md), [Socket.IO overlay](SOCKET_IO_HOSTS_NAMESPACES_EVENTS_INVENTORY.md#current-as-bca-pi-overlay-verified-feature-closure), [W04 report](../../reports/AS_BCA_PI_W04_VERIFICATION_REPORT.md), [W04.R report](../../reports/AS_BCA_PI_W04_R_VERIFICATION_RECOVERY_REPORT.md), and [closure report](../../reports/AS_BCA_PI_FEATURE_CLOSURE_REPORT.md). The broader project source checkpoint below is historical; no production or test source was changed during final closure.
+
 > The first section is the current project state. Subsequent phase entries are preserved historical snapshots; their old statuses and forward instructions are not current. Use the closure section above as the Naming Migration status source.
 
 ## SRD.5 Documentation & final checkpoint (complete; Human Reviewer closure acceptance pending)

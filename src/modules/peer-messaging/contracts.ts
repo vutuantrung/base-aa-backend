@@ -1,9 +1,16 @@
 import { z } from 'zod';
 
-export const peerIds = ['as', 'cdc', 'eserver', 'spa', 'aa'] as const;
-export const clientPeerIds = ['cdc', 'eserver', 'spa', 'aa'] as const;
+export const peerIds = ['as', 'cdc', 'eserver', 'spa', 'aa', 'bca'] as const;
+export const clientPeerIds = ['cdc', 'eserver', 'spa', 'aa', 'bca'] as const;
 export type PeerId = typeof peerIds[number];
 export type ClientPeerId = typeof clientPeerIds[number];
+export type ProductionPeerId = Exclude<ClientPeerId, 'cdc'>;
+export type PeerApiKeys = Partial<Record<ProductionPeerId, string>>;
+export type PeerGatewayAdmission = {
+  enableTestPeers: boolean;
+  enableProductionPeers: boolean;
+  productionPeers: readonly ProductionPeerId[];
+};
 
 const jsonData = z.unknown().refine(value => value !== undefined, 'payload.data is required');
 export const incomingPeerMessageSchema = z.object({

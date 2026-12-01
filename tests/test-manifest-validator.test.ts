@@ -4,8 +4,7 @@ import { discoverTestFiles, loadAndValidateManifest, validateManifest } from '..
 
 test('maintained manifest matches discovered backend and playground tests', () => {
   const manifest = loadAndValidateManifest();
-  assert.equal(manifest.entries.length, 50);
-  assert.equal(discoverTestFiles().length, 50);
+  assert.equal(manifest.entries.length, discoverTestFiles().length);
 });
 
 test('validator rejects duplicate, missing, orphaned, malformed, and empty profile entries', () => {

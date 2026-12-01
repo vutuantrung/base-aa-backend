@@ -6,6 +6,27 @@ import { io as createSocketClient } from 'socket.io-client';
 import { test } from 'node:test';
 import { createSocketPeerGateway } from '../src/infrastructure/socket/socket-peer-gateway.js';
 import { PeerDirectory } from '../src/modules/peer-messaging/peer-directory.js';
+import type { PeerApiKeys, PeerGatewayAdmission } from '../src/modules/peer-messaging/contracts.js';
+
+function runPeerHandshake(auth: unknown, options: {
+  apiKey?: string;
+  peerApiKeys?: PeerApiKeys;
+  peerAdmission?: PeerGatewayAdmission;
+  isAccepting?: () => boolean;
+  directory?: PeerDirectory;
+} = {}) {
+  type FakeSocket = { id: string; handshake: { auth: unknown } };
+  type Middleware = (socket: FakeSocket, next: (error?: Error) => void) => void;
+  const middlewares: Middleware[] = [];
+  const fakeNamespace = { sockets: new Map(), use(middleware: Middleware) { middlewares.push(middleware); }, on() {} };
+  const fakeIo = { of: () => fakeNamespace } as unknown as Server;
+  const directory = options.directory ?? new PeerDirectory();
+  createSocketPeerGateway(fakeIo, options.apiKey, directory, options.isAccepting ?? (() => true),
+    options.peerApiKeys, options.peerAdmission);
+  let middlewareError: Error | undefined;
+  middlewares[0]?.({ id: 'fake-peer-socket', handshake: { auth } }, error => { middlewareError = error; });
+  return { middlewareError, directory };
+}
 
 test('isolated middleware-gap simulation leaves the registered identity when connection callback never runs', () => {
   type FakeSocket = { id: string; handshake: { auth: unknown } };
@@ -29,6 +50,131 @@ test('isolated middleware-gap simulation leaves the registered identity when con
   assert.equal(directory.lookup('aa')?.connectionId, 'fake-aa-socket');
   // Deliberately do not invoke the namespace connection handler. This models a sequence only;
   // it does not establish that Socket.IO can reach or retain this state on a real handshake.
+});
+
+test('legacy handshake rejects BCA before registration even with the shared API key', () => {
+  type FakeSocket = { id: string; handshake: { auth: unknown } };
+  type Middleware = (socket: FakeSocket, next: (error?: Error) => void) => void;
+  const middlewares: Middleware[] = [];
+  const fakeNamespace = { sockets: new Map(), use(middleware: Middleware) { middlewares.push(middleware); }, on() {} };
+  const fakeIo = { of: () => fakeNamespace } as unknown as Server;
+  const directory = new PeerDirectory();
+  createSocketPeerGateway(fakeIo, 'local-key', directory);
+  let middlewareError: Error | undefined;
+  middlewares[0]?.({ id: 'fake-bca-socket', handshake: { auth: { peerId: 'bca', token: 'local-key' } } }, error => {
+    middlewareError = error;
+  });
+  assert.equal(middlewareError?.message, 'unauthorized');
+  assert.equal(directory.lookup('bca'), undefined);
+});
+
+test('peer-specific credentials take precedence over the shared key before directory registration', () => {
+  const accepted = runPeerHandshake({ peerId: 'spa', token: 'spa-secret' }, {
+    apiKey: 'shared-secret', peerApiKeys: { spa: 'spa-secret', aa: 'aa-secret' }
+  });
+  assert.equal(accepted.middlewareError, undefined);
+  assert.equal(accepted.directory.lookup('spa')?.connectionId, 'fake-peer-socket');
+
+  for (const token of ['wrong-secret', 'shared-secret', 'aa-secret', undefined]) {
+    const rejected = runPeerHandshake({ peerId: 'spa', ...(token === undefined ? {} : { token }) }, {
+      apiKey: 'shared-secret', peerApiKeys: { spa: 'spa-secret', aa: 'aa-secret' }
+    });
+    assert.equal(rejected.middlewareError?.message, 'unauthorized');
+    assert.equal(rejected.directory.lookup('spa'), undefined);
+  }
+});
+
+test('legacy peers keep shared-key and unauthenticated behavior when no shared key is configured', () => {
+  const shared = runPeerHandshake({ peerId: 'aa', token: 'local-key' }, { apiKey: 'local-key' });
+  assert.equal(shared.middlewareError, undefined);
+  assert.equal(shared.directory.lookup('aa')?.connectionId, 'fake-peer-socket');
+  const unauthenticated = runPeerHandshake({ peerId: 'spa' });
+  assert.equal(unauthenticated.middlewareError, undefined);
+  assert.equal(unauthenticated.directory.lookup('spa')?.connectionId, 'fake-peer-socket');
+});
+
+test('BCA stays outside handshake admission with either shared or BCA-specific credentials', () => {
+  for (const options of [
+    { apiKey: 'shared-secret', peerApiKeys: { bca: 'bca-secret' } },
+    { apiKey: undefined, peerApiKeys: { bca: 'bca-secret' } }
+  ]) {
+    const result = runPeerHandshake({ peerId: 'bca', token: options.apiKey ? options.apiKey : 'bca-secret' }, options);
+    assert.equal(result.middlewareError?.message, 'unauthorized');
+    assert.equal(result.directory.lookup('bca'), undefined);
+  }
+});
+
+test('production-only admission accepts only configured identities with their specific credentials', () => {
+  const productionAdmission: PeerGatewayAdmission = {
+    enableTestPeers: false, enableProductionPeers: true, productionPeers: ['bca']
+  };
+  const accepted = runPeerHandshake({ peerId: 'bca', token: 'bca-secret' }, {
+    apiKey: 'shared-secret', peerApiKeys: { bca: 'bca-secret' }, peerAdmission: productionAdmission
+  });
+  assert.equal(accepted.middlewareError, undefined);
+  assert.equal(accepted.directory.lookup('bca')?.connectionId, 'fake-peer-socket');
+
+  const notAllowlisted = runPeerHandshake({ peerId: 'aa', token: 'aa-secret' }, {
+    peerApiKeys: { aa: 'aa-secret' }, peerAdmission: productionAdmission
+  });
+  assert.equal(notAllowlisted.middlewareError?.message, 'unauthorized');
+  assert.equal(notAllowlisted.directory.lookup('aa'), undefined);
+});
+
+test('production admission requires its specific credential and never accepts the shared key', () => {
+  const peerAdmission: PeerGatewayAdmission = {
+    enableTestPeers: true, enableProductionPeers: true, productionPeers: ['spa']
+  };
+  for (const options of [
+    { apiKey: 'shared-secret', peerApiKeys: { spa: 'spa-secret' }, token: 'shared-secret' },
+    { apiKey: 'shared-secret', token: 'shared-secret' },
+    { apiKey: 'shared-secret', peerApiKeys: { spa: 'spa-secret' }, token: undefined }
+  ]) {
+    const result = runPeerHandshake({ peerId: 'spa', ...(options.token ? { token: options.token } : {}) }, {
+      apiKey: options.apiKey, peerApiKeys: options.peerApiKeys, peerAdmission
+    });
+    assert.equal(result.middlewareError?.message, 'unauthorized');
+    assert.equal(result.directory.lookup('spa'), undefined);
+  }
+});
+
+test('mixed admission preserves legacy peers while BCA requires explicit production admission', () => {
+  const peerAdmission: PeerGatewayAdmission = {
+    enableTestPeers: true, enableProductionPeers: true, productionPeers: ['bca', 'spa']
+  };
+  const legacyPeer = runPeerHandshake({ peerId: 'aa', token: 'legacy-key' }, {
+    apiKey: 'legacy-key', peerAdmission
+  });
+  assert.equal(legacyPeer.middlewareError, undefined);
+  const protectedProductionPeer = runPeerHandshake({ peerId: 'spa', token: 'legacy-key' }, {
+    apiKey: 'legacy-key', peerApiKeys: { spa: 'spa-key', bca: 'bca-key' }, peerAdmission
+  });
+  assert.equal(protectedProductionPeer.middlewareError?.message, 'unauthorized');
+  const bcaWithoutAllowlist = runPeerHandshake({ peerId: 'bca', token: 'bca-key' }, {
+    peerApiKeys: { bca: 'bca-key' },
+    peerAdmission: { ...peerAdmission, productionPeers: ['spa'] }
+  });
+  assert.equal(bcaWithoutAllowlist.middlewareError?.message, 'unauthorized');
+  assert.equal(bcaWithoutAllowlist.directory.lookup('bca'), undefined);
+});
+
+test('duplicate BCA registration and lifecycle rejection do not reserve an identity', () => {
+  const peerAdmission: PeerGatewayAdmission = {
+    enableTestPeers: false, enableProductionPeers: true, productionPeers: ['bca']
+  };
+  const directory = new PeerDirectory();
+  const options = { peerApiKeys: { bca: 'bca-key' }, peerAdmission, directory };
+  const first = runPeerHandshake({ peerId: 'bca', token: 'bca-key' }, options);
+  assert.equal(first.middlewareError, undefined);
+  const duplicate = runPeerHandshake({ peerId: 'bca', token: 'bca-key' }, options);
+  assert.equal(duplicate.middlewareError?.message, 'peer already connected');
+
+  const drainingDirectory = new PeerDirectory();
+  const draining = runPeerHandshake({ peerId: 'bca', token: 'bca-key' }, {
+    ...options, directory: drainingDirectory, isAccepting: () => false
+  });
+  assert.equal(draining.middlewareError?.message, 'APPLICATION_DRAINING');
+  assert.equal(draining.directory.lookup('bca'), undefined);
 });
 
 test('downstream namespace rejection retains identity and blocks retry', async () => {
